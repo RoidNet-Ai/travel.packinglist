@@ -17,6 +17,9 @@ class Packing {
     if (raw == null) return;
     final map = jsonDecode(raw) as Map<String, dynamic>;
     trip = Trip.values.byName(map['type'] as String);
+    destination = map['destination'] as String? ?? '';
+    depart = DateTime.tryParse(map['depart'] as String? ?? '');
+    arrival = DateTime.tryParse(map['arrival'] as String? ?? '');
     adults = map['adults'] as int;
     kids = map['kids'] as int;
     conditions = (map['conditions'] as List)
@@ -28,6 +31,8 @@ class Packing {
   }
   final SharedPreferences prefs;
   Trip? trip;
+  String destination = '';
+  DateTime? depart, arrival;
   int adults = 1;
   int kids = 0;
   Set<Condition> conditions = {};
@@ -42,6 +47,8 @@ class Packing {
     Set<Condition> conditions,
   ) {
     trip = type;
+    destination = '';
+    depart = arrival = null;
     this.adults = adults;
     this.kids = kids;
     this.conditions = {...conditions};
@@ -92,6 +99,9 @@ class Packing {
       'trip',
       jsonEncode({
         'type': trip!.name,
+        'destination': destination,
+        'depart': depart?.toIso8601String(),
+        'arrival': arrival?.toIso8601String(),
         'adults': adults,
         'kids': kids,
         'conditions': conditions.map((x) => x.name).toList(),

@@ -37,12 +37,18 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     final model = Packing(prefs);
     await model.start(Trip.beach, 1, 1, {Condition.heat});
+    model.destination = 'İzmir';
+    model.depart = DateTime(2027, 1, 12);
+    model.arrival = DateTime(2027, 1, 15);
     model.outgoing.add('p0:0');
     model.returning.add('return:0');
     await model.save();
     await model.note('Spare glasses');
     final reopened = Packing(prefs);
     expect(reopened.trip, Trip.beach);
+    expect(reopened.destination, 'İzmir');
+    expect(reopened.depart, DateTime(2027, 1, 12));
+    expect(reopened.arrival, DateTime(2027, 1, 15));
     expect(reopened.outgoing, {'p0:0'});
     expect(reopened.returning, {'return:0'});
     expect(reopened.extras, isEmpty);
@@ -125,6 +131,17 @@ void main() {
     await tap('أيام حارة');
     await tap('جهّز قائمتي');
     expect(model.kids, 1);
+    expect(find.text('بطاقة الرحلة'), findsOneWidget);
+    await tap('تعديل الوجهة');
+    await tester.enterText(find.byType(TextFormField), 'إزمير');
+    await tap('حفظ');
+    expect(model.destination, 'إزمير');
+    model.depart = DateTime(2027, 1, 12);
+    model.arrival = DateTime(2027, 1, 15);
+    await tester.tap(find.byTooltip('حول التطبيق'));
+    await tester.pumpAndSettle();
+    await tap('إغلاق');
+    await tap('افتح قائمة الذهاب');
     await tester.tap(find.byKey(const ValueKey('p0:0')));
     await tester.pumpAndSettle();
     expect(model.outgoing, {'p0:0'});
@@ -136,6 +153,10 @@ void main() {
     await tester.enterText(find.byType(TextField), 'شاحن الساعة');
     await tap('احفظ للرحلة المقبلة');
     expect(model.carry, ['شاحن الساعة']);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('إزمير'), findsOneWidget);
+    await snap('packing-ticket-home-ar');
     expect(tester.takeException(), isNull);
   });
 }

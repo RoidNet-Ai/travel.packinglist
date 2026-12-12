@@ -33,13 +33,15 @@ class _PackingAppState extends State<PackingApp> {
     supportedLocales: const [Locale('en'), Locale('ar')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     theme: ThemeData(
-      colorSchemeSeed: const Color(0xFF176465),
+      colorSchemeSeed: const Color(0xFF075864),
       fontFamily: ar ? "Almarai" : "Noto Sans",
       fontFamilyFallback: const ["Almarai", "Noto Sans"],
       useMaterial3: true,
+      scaffoldBackgroundColor: const Color(0xFFEAF6FC),
+      appBarTheme: const AppBarTheme(backgroundColor: Color(0xFFEAF6FC)),
     ),
     darkTheme: ThemeData(
-      colorSchemeSeed: const Color(0xFF176465),
+      colorSchemeSeed: const Color(0xFF075864),
       fontFamily: ar ? "Almarai" : "Noto Sans",
       fontFamilyFallback: const ["Almarai", "Noto Sans"],
       brightness: Brightness.dark,
@@ -76,7 +78,7 @@ class _PackingHomeState extends State<PackingHome> {
   late final upgrade = UpgradePrompt(widget.storeOffers);
   Packing get model => widget.model;
   String txt(String en, String ar) => widget.ar ? ar : en;
-  late int stage = model.trip == null ? 0 : 3;
+  late int stage = model.trip == null ? 0 : 4;
   Trip? selected;
   int adults = 1, kids = 0;
   final conditions = <Condition>{};
@@ -89,19 +91,22 @@ class _PackingHomeState extends State<PackingHome> {
       txt('Who is going?', 'من سيسافر؟'),
       txt('What should we plan for?', 'ما ظروف الرحلة؟'),
       txt('Your packing list', 'قائمة تجهيز السفر'),
+      txt('Trip pass', 'بطاقة الرحلة'),
     ][stage];
     return Scaffold(
       appBar: AppBar(
         title: Text(screen),
-        leading: stage > 0 && stage < 3
+        leading: stage == 3
+            ? BackButton(onPressed: () => setState(() => stage = 4))
+            : stage > 0 && stage < 3
             ? BackButton(onPressed: () => setState(() => stage--))
             : null,
         actions: [
           TextButton(
             onPressed: widget.changeLanguage,
             child: Text(
-              widget.ar ? 'English' : 'عربي',
-              style: TextStyle(fontFamily: widget.ar ? 'Noto Sans' : 'Almarai'),
+              widget.ar ? 'اللغة' : 'عربي',
+              style: TextStyle(fontFamily: 'Almarai'),
             ),
           ),
           IconButton(
@@ -116,7 +121,8 @@ class _PackingHomeState extends State<PackingHome> {
           0 => tripChoice(),
           1 => travellers(),
           2 => options(),
-          _ => checklist(),
+          3 => checklist(),
+          _ => ticket(),
         },
       ),
     );
@@ -127,7 +133,7 @@ class _PackingHomeState extends State<PackingHome> {
     children: [
       if (model.trip != null)
         OutlinedButton.icon(
-          onPressed: () => setState(() => stage = 3),
+          onPressed: () => setState(() => stage = 4),
           icon: const Icon(Icons.inventory_2_outlined),
           label: Text(txt('Resume current list', 'متابعة القائمة الحالية')),
         ),
@@ -253,7 +259,7 @@ class _PackingHomeState extends State<PackingHome> {
       if (mounted) {
         setState(() {
           finishing = false;
-          stage = 3;
+          stage = 4;
           back = false;
           byBag = true;
         });
@@ -275,6 +281,222 @@ class _PackingHomeState extends State<PackingHome> {
       ),
     ],
   );
+
+  String dateLabel(DateTime? date) => date == null
+      ? txt('Not set', 'غير محدد')
+      : MaterialLocalizations.of(context).formatMediumDate(date);
+
+  Future<void> editDate(bool returning) async {
+    final now = DateUtils.dateOnly(DateTime.now());
+    final earliest = returning
+        ? model.depart ?? DateTime(now.year - 10)
+        : DateTime(now.year - 10);
+    final initial = (returning ? model.arrival : model.depart) ?? now;
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initial.isBefore(earliest) ? earliest : initial,
+      firstDate: earliest,
+      lastDate: DateTime(now.year + 10),
+    );
+    if (!mounted || date == null) return;
+    setState(() {
+      if (returning) {
+        model.arrival = date;
+      } else {
+        model.depart = date;
+        if (model.arrival?.isBefore(date) ?? false) model.arrival = null;
+      }
+    });
+    await model.save();
+  }
+
+  Future<void> editDestination() async {
+    var draft = model.destination;
+    final value = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(txt('Destination', 'الوجهة')),
+        content: TextFormField(
+          initialValue: draft,
+          maxLength: 60,
+          onChanged: (s) => draft = s,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(txt('Cancel', 'إلغاء')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, draft.trim()),
+            child: Text(txt('Save', 'حفظ')),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || value == null) return;
+    setState(() => model.destination = value);
+    await model.save();
+  }
+
+  Widget ticket() {
+    final total = model.items(returning: false).length;
+    final theme = Theme.of(context);
+    String count(int n) => widget.ar
+        ? n.toString().split('').map((d) => '٠١٢٣٤٥٦٧٨٩'[int.parse(d)]).join()
+        : '$n';
+    void list(bool returning) => setState(() {
+      back = returning;
+      stage = 3;
+    });
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        Text(
+          txt('PACKING PASS', 'بطاقة تجهيز السفر'),
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: theme.colorScheme.primary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFF075864),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.flight_takeoff, color: Color(0xFFB8E4F9)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        local(tripLabels[model.trip]!, widget.ar),
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: const Color(0xFFB8E4F9),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  model.destination.isEmpty
+                      ? txt('Destination not set', 'الوجهة غير محددة')
+                      : model.destination,
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    color: Colors.white,
+                    height: 1.18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                TextButton(
+                  onPressed: editDestination,
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFFCDEFFF),
+                  ),
+                  child: Text(txt('Edit destination', 'تعديل الوجهة')),
+                ),
+                TextButton(
+                  onPressed: () => editDate(false),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFFCDEFFF),
+                  ),
+                  child: Text(
+                    txt(
+                      'Departure: ${dateLabel(model.depart)}',
+                      'الذهاب: ${dateLabel(model.depart)}',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  txt(
+                    '${count(model.outgoing.length)} of ${count(total)} packed',
+                    '${count(model.outgoing.length)} من ${count(total)} جاهزة',
+                  ),
+                  style: const TextStyle(color: Colors.white),
+                ),
+                const SizedBox(height: 8),
+                LinearProgressIndicator(
+                  value: total == 0 ? 0 : model.outgoing.length / total,
+                  color: const Color(0xFFB8E4F9),
+                  backgroundColor: const Color(0xFF377884),
+                  minHeight: 6,
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => list(false),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFCDEFFF),
+                      foregroundColor: const Color(0xFF064856),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                    child: Text(
+                      txt('Open departure list', 'افتح قائمة الذهاب'),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        LayoutBuilder(
+          builder: (context, size) => Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (var i = 0; i < (size.maxWidth / 12).floor(); i++)
+                Container(
+                  width: 6,
+                  height: 1,
+                  color: theme.colorScheme.outline,
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.flight_land),
+          title: Text(
+            txt('Return leg', 'رحلة العودة'),
+            style: theme.textTheme.titleLarge,
+          ),
+          subtitle: Text(dateLabel(model.arrival)),
+          trailing: IconButton(
+            onPressed: () => editDate(true),
+            icon: const Icon(Icons.event),
+            tooltip: txt('Edit return date', 'تعديل تاريخ العودة'),
+          ),
+        ),
+        OutlinedButton(
+          onPressed: () => list(true),
+          style: OutlinedButton.styleFrom(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          child: Text(txt('Open return list', 'افتح قائمة العودة')),
+        ),
+        TextButton(
+          onPressed: () => setState(() {
+            selected = null;
+            stage = 0;
+          }),
+          child: Text(txt('New trip', 'رحلة جديدة')),
+        ),
+      ],
+    );
+  }
 
   Widget checklist() {
     final items = model.items(returning: back);
