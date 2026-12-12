@@ -84,8 +84,9 @@ void main() {
     // line in English still has to read "0% packed" on the device.
     await tester.tap(find.text('اللغة'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Trip pass'));
+    await tester.tap(find.byType(ListTile).first);
     await tester.pumpAndSettle();
+    expect(find.textContaining('% packed'), findsOneWidget);
     await shot('09-trip-pass-en');
   });
 }
