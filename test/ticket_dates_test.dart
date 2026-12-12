@@ -1,0 +1,81 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:travel_packinglist/main.dart';
+import 'package:travel_packinglist/packing.dart';
+import 'package:travel_packinglist/templates.dart';
+
+/// A competitor's reviewer could not find where to change the trip dates short
+/// of rebuilding the trip. Both legs have to open the picker from the row.
+void main() {
+  testWidgets('either trip date opens the picker from its own row', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({'arabic': true});
+    final prefs = await SharedPreferences.getInstance();
+    final model = Packing(prefs);
+    await model.start(Trip.beach, 2, 0, {});
+    final key = GlobalKey();
+    final capture = Platform.environment['QA_SHOTS'] == '1';
+    if (capture) {
+      await tester.runAsync(() async {
+        for (final (family, path) in [
+          ('Almarai', 'assets/fonts/Almarai-Regular.ttf'),
+          ('Almarai', 'assets/fonts/Almarai-Bold.ttf'),
+          (
+            'MaterialIcons',
+            '/tmp/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+          ),
+        ]) {
+          final bytes = ByteData.sublistView(File(path).readAsBytesSync());
+          await (FontLoader(family)..addFont(Future.value(bytes))).load();
+        }
+      });
+    }
+    await tester.pumpWidget(
+      RepaintBoundary(key: key, child: PackingApp(model: model)),
+    );
+    await tester.pumpAndSettle();
+
+    // Both legs carry a visible "تعديل" so the dates read as editable.
+    expect(find.text('تعديل'), findsNWidgets(2));
+
+    await tester.tap(find.text('الذهاب').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+    await tester.tapAt(const Offset(8, 780));
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsNothing);
+
+    await tester.scrollUntilVisible(find.text('رحلة العودة'), 120);
+    await tester.tap(find.text('رحلة العودة'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+    await tester.tapAt(const Offset(8, 780));
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsNothing);
+
+    if (capture) {
+      await tester.runAsync(() async {
+        final image =
+            await (key.currentContext!.findRenderObject()!
+                    as RenderRepaintBoundary)
+                .toImage();
+        final data = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+        File('/downloads/packing-ticket-dates-ar.png')
+            .writeAsBytesSync(data.buffer.asUint8List());
+        image.dispose();
+      });
+    }
+    expect(tester.takeException(), isNull);
+  });
+}

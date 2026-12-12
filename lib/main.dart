@@ -433,17 +433,15 @@ class _PackingHomeState extends State<PackingHome> {
                   ),
                   child: Text(txt('Edit destination', 'تعديل الوجهة')),
                 ),
-                TextButton(
-                  onPressed: () => editDate(false),
-                  style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFFCDEFFF),
-                  ),
-                  child: Text(
-                    txt(
-                      'Departure: ${dateLabel(model.depart)}',
-                      'الذهاب: ${dateLabel(model.depart)}',
-                    ),
-                  ),
+                // A reviewer of a competitor could not find where to change
+                // the dates short of rebuilding the trip, so both legs say
+                // they are editable and the whole row opens the picker.
+                _DateRow(
+                  icon: Icons.flight_takeoff,
+                  label: txt('Departure', 'الذهاب'),
+                  value: dateLabel(model.depart),
+                  editHint: txt('Change', 'تعديل'),
+                  onTap: () => editDate(false),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -498,19 +496,13 @@ class _PackingHomeState extends State<PackingHome> {
           ),
         ),
         const SizedBox(height: 12),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.flight_land),
-          title: Text(
-            txt('Return leg', 'رحلة العودة'),
-            style: theme.textTheme.titleLarge,
-          ),
-          subtitle: Text(dateLabel(model.arrival)),
-          trailing: IconButton(
-            onPressed: () => editDate(true),
-            icon: const Icon(Icons.event),
-            tooltip: txt('Edit return date', 'تعديل تاريخ العودة'),
-          ),
+        _DateRow(
+          icon: Icons.flight_land,
+          label: txt('Return leg', 'رحلة العودة'),
+          value: dateLabel(model.arrival),
+          editHint: txt('Change', 'تعديل'),
+          onTap: () => editDate(true),
+          dark: false,
         ),
         const SizedBox(height: 12),
         bagSummary(),
@@ -1430,6 +1422,71 @@ class _AddItemDialogState extends State<_AddItemDialog> {
           child: Text(txt('Add', 'أضف')),
         ),
       ],
+    );
+  }
+}
+
+/// A date that says it can be changed. Tapping anywhere on the row opens the
+/// picker, so nobody has to hunt for the one icon that edits it.
+class _DateRow extends StatelessWidget {
+  const _DateRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.editHint,
+    required this.onTap,
+    this.dark = true,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final String editHint;
+  final VoidCallback onTap;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final fg = dark ? const Color(0xFFCDEFFF) : theme.colorScheme.onSurface;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: fg),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: theme.textTheme.labelMedium?.copyWith(color: fg),
+                  ),
+                  Text(
+                    value,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: dark ? Colors.white : theme.colorScheme.onSurface,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              editHint,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: fg,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Icon(Icons.edit_calendar_outlined, size: 18, color: fg),
+          ],
+        ),
+      ),
     );
   }
 }
