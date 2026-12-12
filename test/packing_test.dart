@@ -426,6 +426,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('بطاقة الرحلة'), findsOneWidget);
     expect(model.destination, 'إزمير');
+    expect(find.text('ما في الحقائب'), findsOneWidget);
+    expect(find.text('حقيبة اليد'), findsOneWidget);
+    expect(find.text('حقيبة السفر'), findsOneWidget);
+    expect(find.text('الحقيبة المشتركة'), findsOneWidget);
+    expect(
+      find.textContaining('٪'),
+      findsNWidgets(4),
+      reason:
+          'three bags plus the trip total, one Arabic-Indic percentage each',
+    );
+    if (capture) {
+      await tester.runAsync(() async {
+        final image =
+            await (key.currentContext!.findRenderObject()!
+                    as RenderRepaintBoundary)
+                .toImage();
+        final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+        File('/downloads/packing-bags-ar.png')
+            .writeAsBytesSync(bytes.buffer.asUint8List());
+        image.dispose();
+      });
+    }
+    await tester.tap(find.text('افتح قائمة الذهاب'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('قائمتي'),
+      findsOneWidget,
+      reason: 'the title no longer truncates',
+    );
     expect(tester.takeException(), isNull);
   });
 

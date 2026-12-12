@@ -93,7 +93,7 @@ class _PackingHomeState extends State<PackingHome> {
       txt('What kind of trip?', 'ما نوع الرحلة؟'),
       txt('Who is going?', 'من سيسافر؟'),
       txt('What should we plan for?', 'ما ظروف الرحلة؟'),
-      txt('Your packing list', 'قائمة تجهيز السفر'),
+      txt('My list', 'قائمتي'),
       txt('Trip pass', 'بطاقة الرحلة'),
       txt('My trips', 'رحلاتي'),
     ][stage];
@@ -511,6 +511,9 @@ class _PackingHomeState extends State<PackingHome> {
             tooltip: txt('Edit return date', 'تعديل تاريخ العودة'),
           ),
         ),
+        const SizedBox(height: 12),
+        bagSummary(),
+        const SizedBox(height: 12),
         OutlinedButton(
           onPressed: () => list(true),
           style: OutlinedButton.styleFrom(
@@ -649,6 +652,65 @@ class _PackingHomeState extends State<PackingHome> {
     await model.deleteTrip(t.id);
     if (!mounted) return;
     setState(() => stage = model.trip == null ? 0 : 5);
+  }
+
+  Widget bagSummary() {
+    final items = model.items(returning: false);
+    final totals = <Bag, (int, int)>{};
+    for (final item in items) {
+      final (total, packed) = totals[item.entry.$1] ?? (0, 0);
+      totals[item.entry.$1] = (
+        total + 1,
+        packed + (model.outgoing.contains(item.id) ? 1 : 0),
+      );
+    }
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      color: const Color(0xFFDCEEF7),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              txt('What is in the bags', 'ما في الحقائب'),
+              style: theme.textTheme.titleSmall,
+            ),
+            const SizedBox(height: 8),
+            for (final bag in Bag.values)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(bagName(bag))),
+                    SizedBox(
+                      width: 72,
+                      child: LinearProgressIndicator(
+                        value: (totals[bag]?.$1 ?? 0) == 0
+                            ? 0
+                            : (totals[bag]!.$2) / totals[bag]!.$1,
+                        minHeight: 5,
+                        color: const Color(0xFF075864),
+                        backgroundColor: const Color(0xFFB9D9E8),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 40,
+                      child: Text(
+                        '٪${number(((totals[bag]?.$1 ?? 0) == 0 ? 0 : (100 * (totals[bag]!.$2) / totals[bag]!.$1).round()))}',
+                        textAlign: TextAlign.end,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget checklist() {
