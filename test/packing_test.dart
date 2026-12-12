@@ -426,6 +426,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('بطاقة الرحلة'), findsOneWidget);
     expect(model.destination, 'إزمير');
+    expect(
+      find.text('٣ ليالٍ، ٣ مسافرين'),
+      findsOneWidget,
+      reason: 'two adults and one child, three nights',
+    );
     expect(find.text('ما في الحقائب'), findsOneWidget);
     expect(find.text('حقيبة اليد'), findsOneWidget);
     expect(find.text('حقيبة السفر'), findsOneWidget);
@@ -455,6 +460,26 @@ void main() {
       findsOneWidget,
       reason: 'the title no longer truncates',
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('trip pass line uses singular forms for one traveller', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final prefs = (await tester.runAsync(SharedPreferences.getInstance))!;
+    await prefs.setBool('arabic', true);
+    final model = Packing(prefs);
+    await model.start(Trip.city, 1, 0, {});
+    model.depart = DateTime(2027, 2, 1);
+    model.arrival = DateTime(2027, 2, 2);
+    await model.save();
+    await tester.pumpWidget(PackingApp(model: model));
+    await tester.pumpAndSettle();
+    expect(find.text('ليلة واحدة، مسافر واحد'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

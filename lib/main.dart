@@ -458,7 +458,7 @@ class _PackingHomeState extends State<PackingHome> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '${nightsLabel()} · ${travellersLabel()}',
+                  tripLine(),
                   style: const TextStyle(color: Color(0xFFB8E4F9)),
                 ),
                 const SizedBox(height: 16),
@@ -937,6 +937,10 @@ class _PackingHomeState extends State<PackingHome> {
     );
   }
 
+  /// Nights and travellers, with a separator that reads cleanly in Arabic.
+  String tripLine() =>
+      '${nightsLabel()}${widget.ar ? '، ' : ' · '}${travellersLabel()}';
+
   String nightsLabel() {
     final n = model.nights;
     if (!widget.ar) return n == 1 ? '1 night' : '$n nights';
@@ -1088,7 +1092,7 @@ class _PackingHomeState extends State<PackingHome> {
         '${local(tripLabels[model.trip]!, widget.ar)} — ${back ? txt('Return', 'العودة') : txt('Outgoing', 'الذهاب')}',
       );
     if (model.destination.isNotEmpty) buffer.writeln(model.destination);
-    buffer.writeln('${nightsLabel()} · ${travellersLabel()}');
+    buffer.writeln(tripLine());
     Bag? bag;
     for (final item in model.items(returning: back)) {
       if (item.entry.$1 != bag) {
