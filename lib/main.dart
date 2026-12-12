@@ -28,12 +28,14 @@ class _PackingAppState extends State<PackingApp> {
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     theme: ThemeData(
       colorSchemeSeed: const Color(0xFF176465),
-      fontFamily: ar ? "Noto Sans Arabic" : "Noto Sans",
+      fontFamily: ar ? "Almarai" : "Noto Sans",
+      fontFamilyFallback: const ["Almarai", "Noto Sans"],
       useMaterial3: true,
     ),
     darkTheme: ThemeData(
       colorSchemeSeed: const Color(0xFF176465),
-      fontFamily: ar ? "Noto Sans Arabic" : "Noto Sans",
+      fontFamily: ar ? "Almarai" : "Noto Sans",
+      fontFamilyFallback: const ["Almarai", "Noto Sans"],
       brightness: Brightness.dark,
     ),
     home: PackingHome(
@@ -89,9 +91,7 @@ class _PackingHomeState extends State<PackingHome> {
             onPressed: widget.changeLanguage,
             child: Text(
               widget.ar ? 'English' : 'عربي',
-              style: TextStyle(
-                fontFamily: widget.ar ? 'Noto Sans' : 'Noto Sans Arabic',
-              ),
+              style: TextStyle(fontFamily: widget.ar ? 'Noto Sans' : 'Almarai'),
             ),
           ),
           IconButton(

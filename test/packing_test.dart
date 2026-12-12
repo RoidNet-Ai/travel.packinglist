@@ -75,7 +75,7 @@ void main() {
     if (capture) {
       await tester.runAsync(() async {
         for (final (family, path) in [
-          ('Noto Sans Arabic', 'assets/fonts/NotoSansArabic-Regular.ttf'),
+          ('Almarai', 'assets/fonts/Almarai-Regular.ttf'),
           ('Noto Sans', 'assets/fonts/NotoSans-Regular.ttf'),
           (
             'MaterialIcons',

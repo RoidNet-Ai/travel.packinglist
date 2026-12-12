@@ -18,12 +18,21 @@ dev_dependencies:
   flutter_lints: ^6.0.0
 flutter:
   uses-material-design: true
+  assets:
+    - assets/fonts/Almarai-OFL.txt
+    - assets/fonts/NOTICE.txt
   fonts:
-    - family: Noto Sans Arabic
-      fonts:
-        - asset: assets/fonts/NotoSansArabic-Regular.ttf
-        - asset: assets/fonts/NotoSansArabic-Bold.ttf
+    - family: Almarai
+      assets:
+    - assets/fonts/Almarai-OFL.txt
+    - assets/fonts/NOTICE.txt
+  fonts:
+        - asset: assets/fonts/Almarai-Regular.ttf
+        - asset: assets/fonts/Almarai-Bold.ttf
           weight: 700
     - family: Noto Sans
-      fonts:
+      assets:
+    - assets/fonts/Almarai-OFL.txt
+    - assets/fonts/NOTICE.txt
+  fonts:
         - asset: assets/fonts/NotoSans-Regular.ttf
