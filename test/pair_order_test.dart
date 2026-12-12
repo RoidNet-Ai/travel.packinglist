@@ -57,8 +57,9 @@ void main() {
       return boxes.isEmpty ? double.nan : boxes.first.left;
     }
 
-    // The sign belongs on the right of its number, as in "٣٪". Without the
-    // isolate the pair flipped on the device and read "٪٣".
+    // Arabic reads a percentage with the sign first, so the sign sits to the
+    // right of the digits, the way CLDR writes it for ar ("٪#,##0"). Without
+    // the isolate the pair fell into the English order, number then sign.
     expect(leftOf('٪'), greaterThan(leftOf('\u0663')));
   });
 }

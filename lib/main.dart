@@ -444,9 +444,9 @@ class _PackingHomeState extends State<PackingHome> {
                   onTap: () => editDate(false),
                 ),
                 const SizedBox(height: 8),
-                // The percent sign and its number are a bidi pair: unwrapped
-                // it renders "٪٠" instead of "٠٪" on the device. An isolate
-                // keeps the pair together while the word stays after it.
+                // A percent sign and its number are a bidi pair. Arabic puts
+                // the sign first, read right to left, so the pair is isolated
+                // to keep that order instead of falling into the English one.
                 Text(
                   widget.ar
                       ? '\u2066${number(percent)}٪\u2069 جاهزة'
