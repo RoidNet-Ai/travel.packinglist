@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// In Arabic, "تم تجهيز ٥ من أصل ١٨" is a run of digits inside RTL text.
