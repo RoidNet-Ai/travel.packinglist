@@ -52,6 +52,7 @@ class Packing {
     outgoing = (map['outgoing'] as List).cast<String>().toSet();
     returning = (map['returning'] as List).cast<String>().toSet();
     extras = (map['extras'] as List).cast<String>();
+    removed = ((map['removed'] as List?) ?? const []).cast<String>().toSet();
     qty =
         (map['qty'] as Map?)?.map((k, v) => MapEntry(k as String, v as int)) ??
         {};
@@ -72,6 +73,10 @@ class Packing {
   Map<String, int> qty = {};
   Set<String> perDay = {};
   Set<String> onceOnly = {};
+
+  /// Template items this trip does not need. Hidden, not deleted: the template
+  /// and the other trips keep them, and undo brings them straight back.
+  Set<String> removed = {};
   List<String> get carry => prefs.getStringList('carry') ?? [];
 
   /// Your own items from earlier trips, newest first, so adding one again is
@@ -150,6 +155,16 @@ class Packing {
     final clean = text.trim();
     if (clean.isEmpty || index < 0 || index >= extras.length) return;
     extras = [...extras]..[index] = clean;
+    await save();
+  }
+
+  Future<void> removeItem(String id) async {
+    removed = {...removed, id};
+    await save();
+  }
+
+  Future<void> restoreItem(String id) async {
+    removed = {...removed}..remove(id);
     await save();
   }
 
@@ -232,6 +247,7 @@ class Packing {
     perDay.clear();
     onceOnly.clear();
     extras = List.of(carry);
+    removed.clear();
     return save();
   }
 
@@ -247,6 +263,13 @@ class Packing {
   List<Item> items({required bool returning}) {
     if (trip == null) return [];
     final template = templates[trip]!;
+    return _built(
+      returning: returning,
+      template: template,
+    ).where((item) => !removed.contains(item.id)).toList(growable: false);
+  }
+
+  List<Item> _built({required bool returning, required List<Entry> template}) {
     return [
       for (var i = 0; i < adults + kids; i++) ...[
         for (final (j, e) in base.indexed) Item('p$i:$j', i, e),
@@ -318,6 +341,7 @@ class Packing {
     outgoing = {};
     returning = {};
     extras = [];
+    removed.clear();
     qty.clear();
     perDay.clear();
     onceOnly.clear();
@@ -336,6 +360,7 @@ class Packing {
       'outgoing': outgoing.toList(),
       'returning': returning.toList(),
       'extras': extras,
+      'removed': removed.toList(),
       'qty': qty,
       'perDay': perDay.toList(),
       'onceOnly': onceOnly.toList(),

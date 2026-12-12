@@ -985,7 +985,8 @@ class _PackingHomeState extends State<PackingHome> {
     final name = widget.ar ? item.entry.$3 : item.entry.$2;
     var value = model.quantity(item);
     var follow = model.isPerDay(item);
-    final saved = await showDialog<bool>(
+    final isExtra = item.id.startsWith('note:');
+    final saved = await showDialog<String>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, update) => AlertDialog(
@@ -1027,6 +1028,21 @@ class _PackingHomeState extends State<PackingHome> {
                   if (on) value = model.nights.clamp(1, 14);
                 }),
               ),
+              if (!isExtra)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: () => Navigator.of(ctx).pop('delete'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Theme.of(ctx).colorScheme.error,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    label: Text(
+                      txt('Remove from this trip', 'احذف من هذه الرحلة'),
+                    ),
+                  ),
+                ),
             ],
           ),
           actions: [
@@ -1035,14 +1051,18 @@ class _PackingHomeState extends State<PackingHome> {
               child: Text(txt('Cancel', 'إلغاء')),
             ),
             FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
+              onPressed: () => Navigator.of(ctx).pop('save'),
               child: Text(txt('Save', 'حفظ')),
             ),
           ],
         ),
       ),
     );
-    if (!mounted || saved != true) return;
+    if (!mounted || saved == null) return;
+    if (saved == 'delete') {
+      await removeItem(item);
+      return;
+    }
     if (follow) {
       await model.followNights(item, true);
     } else {
@@ -1089,6 +1109,28 @@ class _PackingHomeState extends State<PackingHome> {
     if (!mounted || text == null || text.isEmpty) return;
     await model.renameExtra(index, text);
     if (mounted) setState(() {});
+  }
+
+  /// Hides a template item for this trip, with a way back.
+  Future<void> removeItem(Item item) async {
+    final name = widget.ar ? item.entry.$3 : item.entry.$2;
+    await model.removeItem(item.id);
+    if (!mounted) return;
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          txt('$name removed from this trip', 'حُذف «$name» من هذه الرحلة'),
+        ),
+        action: SnackBarAction(
+          label: txt('Undo', 'تراجع'),
+          onPressed: () async {
+            await model.restoreItem(item.id);
+            if (mounted) setState(() {});
+          },
+        ),
+      ),
+    );
   }
 
   String listText() {

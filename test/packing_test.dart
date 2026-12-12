@@ -319,7 +319,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(copied, contains('شاحن الساعة'));
     expect(copied, contains('×٣'));
-    final menu = find.byTooltip('تعديل الغرض');
+    // Every row now carries this menu, so point at the row of our own item.
+    final menu = find.descendant(
+      of: find.widgetWithText(ListTile, 'شاحن الساعة'),
+      matching: find.byTooltip('تعديل الغرض'),
+    );
     await tester.ensureVisible(menu);
     await tester.pumpAndSettle();
     await tester.tap(menu);
