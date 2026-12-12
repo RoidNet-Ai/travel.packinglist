@@ -79,5 +79,13 @@ void main() {
     await tester.tap(find.text('رحلاتي'));
     await tester.pumpAndSettle();
     await shot('08-my-trips');
+
+    // The Arabic percent fix must not have moved the English order: the same
+    // line in English still has to read "0% packed" on the device.
+    await tester.tap(find.text('اللغة'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Trip pass'));
+    await tester.pumpAndSettle();
+    await shot('09-trip-pass-en');
   });
 }
