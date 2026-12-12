@@ -1,0 +1,70 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:travel_packinglist/main.dart';
+import 'package:travel_packinglist/packing.dart';
+
+/// Runs on a real Android device: walks the Arabic flow and captures the
+/// screens so a person can look at what the app actually renders.
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('Arabic flow on device', (tester) async {
+    await binding.convertFlutterSurfaceToImage();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await prefs.setBool('arabic', true);
+    final model = Packing(prefs);
+
+    await tester.pumpWidget(PackingApp(model: model));
+    await tester.pumpAndSettle();
+
+    Future<void> shot(String name) async {
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      await binding.takeScreenshot(name);
+    }
+
+    await shot('01-templates');
+
+    await tester.tap(find.text('رحلة إلى الشاطئ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('إضافة واحد').last);
+    await tester.pumpAndSettle();
+    await shot('02-travellers');
+
+    await tester.tap(find.text('التالي'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('أيام حارة'));
+    await tester.pumpAndSettle();
+    await shot('03-conditions');
+
+    await tester.tap(find.text('جهّز قائمتي'));
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    model.depart = DateTime(2027, 1, 12);
+    model.arrival = DateTime(2027, 1, 15);
+    await model.save();
+    await tester.pumpAndSettle();
+    await shot('04-trip-pass');
+
+    await tester.tap(find.text('افتح قائمة الذهاب'));
+    await tester.pumpAndSettle();
+    await shot('05-checklist');
+
+    await tester.tap(find.text('العودة'));
+    await tester.pumpAndSettle();
+    await shot('06-return-list');
+
+    await tester.tap(find.byTooltip('حول التطبيق'));
+    await tester.pumpAndSettle();
+    await shot('07-about');
+    await tester.tap(find.text('إغلاق'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('رحلاتي'));
+    await tester.pumpAndSettle();
+    await shot('08-my-trips');
+  });
+}
