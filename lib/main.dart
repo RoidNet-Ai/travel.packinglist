@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -758,26 +759,32 @@ class _PackingHomeState extends State<PackingHome> {
                 selected: {back},
                 onSelectionChanged: (v) => setState(() => back = v.first),
               ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  ChoiceChip(
-                    label: Text(txt('By bag', 'حسب الحقيبة')),
-                    selected: byBag,
-                    onSelected: (_) => setState(() => byBag = true),
-                  ),
-                  ChoiceChip(
-                    label: Text(txt('By traveller', 'حسب المسافر')),
-                    selected: !byBag,
-                    onSelected: (_) => setState(() => byBag = false),
-                  ),
-                  FilterChip(
-                    label: Text(txt('Still to pack', 'المتبقي فقط')),
-                    selected: hidePacked,
-                    onSelected: (on) => setState(() => hidePacked = on),
-                  ),
-                ],
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    ChoiceChip(
+                      label: Text(txt('Bag', 'الحقيبة')),
+                      selected: byBag,
+                      visualDensity: VisualDensity.compact,
+                      onSelected: (_) => setState(() => byBag = true),
+                    ),
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: Text(txt('Traveller', 'المسافر')),
+                      selected: !byBag,
+                      visualDensity: VisualDensity.compact,
+                      onSelected: (_) => setState(() => byBag = false),
+                    ),
+                    const SizedBox(width: 8),
+                    FilterChip(
+                      label: Text(txt('Still to pack', 'المتبقي فقط')),
+                      selected: hidePacked,
+                      visualDensity: VisualDensity.compact,
+                      onSelected: (on) => setState(() => hidePacked = on),
+                    ),
+                  ],
+                ),
               ),
               if (searching) ...[
                 const SizedBox(height: 8),
@@ -838,6 +845,11 @@ class _PackingHomeState extends State<PackingHome> {
                 onPressed: addItem,
                 icon: const Icon(Icons.add),
                 label: Text(txt('Add item', 'أضف غرضًا')),
+              ),
+              TextButton.icon(
+                onPressed: shareList,
+                icon: const Icon(Icons.share_outlined),
+                label: Text(txt('Share list', 'شارك القائمة')),
               ),
               TextButton.icon(
                 onPressed: copyList,
@@ -1107,6 +1119,19 @@ class _PackingHomeState extends State<PackingHome> {
       );
     }
     return buffer.toString();
+  }
+
+  Future<void> shareList() async {
+    final box = context.findRenderObject() as RenderBox?;
+    await SharePlus.instance.share(
+      ShareParams(
+        text: listText(),
+        subject: local(tripLabels[model.trip]!, widget.ar),
+        sharePositionOrigin: box == null
+            ? null
+            : box.localToGlobal(Offset.zero) & box.size,
+      ),
+    );
   }
 
   Future<void> copyList() async {

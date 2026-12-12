@@ -211,7 +211,7 @@ void main() {
     expect(model.outgoing, {'p0:0'});
     await tap('العودة');
     expect(model.returning, isEmpty);
-    await tap('حسب المسافر');
+    await tap('المسافر');
     await snap('packing-return-ar');
     await tap('ملاحظات للرحلة المقبلة');
     await tester.enterText(find.byType(TextField), 'شاحن الساعة');
