@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -432,6 +433,11 @@ class _PackingHomeState extends State<PackingHome> {
                   backgroundColor: const Color(0xFF377884),
                   minHeight: 6,
                 ),
+                const SizedBox(height: 6),
+                Text(
+                  '${nightsLabel()} · ${travellersLabel()}',
+                  style: const TextStyle(color: Color(0xFFB8E4F9)),
+                ),
                 const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
@@ -572,24 +578,7 @@ class _PackingHomeState extends State<PackingHome> {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
-                for (final item in group.value)
-                  CheckboxListTile(
-                    key: ValueKey(item.id),
-                    title: Text(widget.ar ? item.entry.$3 : item.entry.$2),
-                    subtitle: Text(
-                      byBag ? personName(item.person) : bagName(item.entry.$1),
-                    ),
-                    controlAffinity: ListTileControlAffinity.leading,
-                    value: checks.contains(item.id),
-                    onChanged: (value) async {
-                      setState(
-                        () => value!
-                            ? checks.add(item.id)
-                            : checks.remove(item.id),
-                      );
-                      await model.save();
-                    },
-                  ),
+                for (final item in group.value) row(item, checks),
               ],
             ],
           ),
@@ -600,6 +589,16 @@ class _PackingHomeState extends State<PackingHome> {
             spacing: 6,
             alignment: WrapAlignment.center,
             children: [
+              TextButton.icon(
+                onPressed: addItem,
+                icon: const Icon(Icons.add),
+                label: Text(txt('Add item', 'أضف غرضًا')),
+              ),
+              TextButton.icon(
+                onPressed: copyList,
+                icon: const Icon(Icons.copy_all_outlined),
+                label: Text(txt('Copy list', 'انسخ القائمة')),
+              ),
               TextButton.icon(
                 onPressed: notes,
                 icon: const Icon(Icons.note_add_outlined),
@@ -616,6 +615,256 @@ class _PackingHomeState extends State<PackingHome> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget row(Item item, Set<String> checks) {
+    final name = widget.ar ? item.entry.$3 : item.entry.$2;
+    final done = checks.contains(item.id);
+    final count = model.quantity(item);
+    final custom = item.id.startsWith('note:');
+    final index = custom ? int.tryParse(item.id.substring(5)) : null;
+    return ListTile(
+      key: ValueKey(item.id),
+      leading: Checkbox(
+        value: done,
+        onChanged: (value) async {
+          setState(() => value! ? checks.add(item.id) : checks.remove(item.id));
+          await model.save();
+        },
+      ),
+      title: Text(
+        name,
+        style: done
+            ? TextStyle(
+                decoration: TextDecoration.lineThrough,
+                color: Theme.of(context).disabledColor,
+              )
+            : null,
+      ),
+      subtitle: Text(byBag ? personName(item.person) : bagName(item.entry.$1)),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (count > 1)
+            TextButton(
+              onPressed: () => editQuantity(item),
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: Text(
+                  '×${number(count)}',
+                  style: TextStyle(
+                    fontFamily: widget.ar ? 'Almarai' : null,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          if (index != null)
+            PopupMenuButton<String>(
+              tooltip: txt('Edit item', 'تعديل الغرض'),
+              icon: const Icon(Icons.more_vert, size: 20),
+              onSelected: (choice) => choice == 'rename'
+                  ? renameItem(index)
+                  : model.removeExtra(index).then((_) => setState(() {})),
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: 'rename',
+                  child: Text(txt('Rename', 'إعادة تسمية')),
+                ),
+                PopupMenuItem(
+                  value: 'delete',
+                  child: Text(txt('Delete', 'حذف')),
+                ),
+              ],
+            ),
+        ],
+      ),
+      onTap: () async {
+        setState(() => done ? checks.remove(item.id) : checks.add(item.id));
+        await model.save();
+      },
+      onLongPress: () => editQuantity(item),
+    );
+  }
+
+  String nightsLabel() {
+    final n = model.nights;
+    if (!widget.ar) return n == 1 ? '1 night' : '$n nights';
+    if (n == 1) return 'ليلة واحدة';
+    if (n == 2) return 'ليلتان';
+    return n <= 10 ? '${number(n)} ليالٍ' : '${number(n)} ليلة';
+  }
+
+  String travellersLabel() {
+    final n = model.adults + model.kids;
+    if (!widget.ar) return n == 1 ? '1 traveller' : '$n travellers';
+    if (n == 1) return 'مسافر واحد';
+    if (n == 2) return 'مسافران';
+    return n <= 10 ? '${number(n)} مسافرين' : '${number(n)} مسافر';
+  }
+
+  Future<void> editQuantity(Item item) async {
+    final name = widget.ar ? item.entry.$3 : item.entry.$2;
+    var value = model.quantity(item);
+    var follow = model.isPerDay(item);
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, update) => AlertDialog(
+          title: Text(name),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  IconButton(
+                    onPressed: value > 1 ? () => update(() => value--) : null,
+                    tooltip: txt('One fewer', 'أنقص واحدًا'),
+                    icon: const Icon(Icons.remove),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Text(
+                      number(value),
+                      style: Theme.of(ctx).textTheme.headlineMedium,
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: value < 30 ? () => update(() => value++) : null,
+                    tooltip: txt('One more', 'أضف واحدًا'),
+                    icon: const Icon(Icons.add),
+                  ),
+                ],
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: follow,
+                title: Text(txt('One per day', 'واحد عن كل يوم')),
+                subtitle: Text(
+                  txt('Follows the trip length', 'يُحسب حسب عدد ليالي الرحلة'),
+                ),
+                onChanged: (on) => update(() {
+                  follow = on;
+                  if (on) value = model.nights.clamp(1, 14);
+                }),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(txt('Cancel', 'إلغاء')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(txt('Save', 'حفظ')),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || saved != true) return;
+    if (follow) {
+      await model.followNights(item, true);
+    } else {
+      await model.setQuantity(item, value);
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> addItem() async {
+    var typed = '';
+    final text = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(txt('Add your own item', 'أضف غرضًا خاصًا بك')),
+        content: TextField(
+          autofocus: true,
+          maxLength: 80,
+          onChanged: (v) => typed = v,
+          decoration: InputDecoration(labelText: txt('Item', 'الغرض')),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(txt('Cancel', 'إلغاء')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(typed.trim()),
+            child: Text(txt('Add', 'أضف')),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || text == null || text.isEmpty) return;
+    await model.addExtra(text);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> renameItem(int index) async {
+    if (index < 0 || index >= model.extras.length) return;
+    var typed = model.extras[index];
+    final text = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(txt('Rename item', 'إعادة تسمية الغرض')),
+        content: TextField(
+          controller: TextEditingController(text: typed),
+          maxLength: 80,
+          onChanged: (v) => typed = v,
+          decoration: InputDecoration(labelText: txt('Item', 'الغرض')),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(txt('Cancel', 'إلغاء')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(typed.trim()),
+            child: Text(txt('Save', 'حفظ')),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || text == null || text.isEmpty) return;
+    await model.renameExtra(index, text);
+    if (mounted) setState(() {});
+  }
+
+  String listText() {
+    final buffer = StringBuffer()
+      ..writeln(
+        '${local(tripLabels[model.trip]!, widget.ar)} — ${back ? txt('Return', 'العودة') : txt('Outgoing', 'الذهاب')}',
+      );
+    if (model.destination.isNotEmpty) buffer.writeln(model.destination);
+    buffer.writeln('${nightsLabel()} · ${travellersLabel()}');
+    Bag? bag;
+    for (final item in model.items(returning: back)) {
+      if (item.entry.$1 != bag) {
+        bag = item.entry.$1;
+        buffer.writeln('\n[${bagName(bag)}]');
+      }
+      final done = (back ? model.returning : model.outgoing).contains(item.id);
+      final count = model.quantity(item);
+      buffer.writeln(
+        '${done ? '✔' : '•'} ${widget.ar ? item.entry.$3 : item.entry.$2}'
+        '${count > 1 ? ' ×${number(count)}' : ''}',
+      );
+    }
+    return buffer.toString();
+  }
+
+  Future<void> copyList() async {
+    await Clipboard.setData(ClipboardData(text: listText()));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(txt('List copied', 'نُسخت القائمة'))),
     );
   }
 

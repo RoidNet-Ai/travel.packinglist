@@ -28,6 +28,11 @@ class Packing {
     outgoing = (map['outgoing'] as List).cast<String>().toSet();
     returning = (map['returning'] as List).cast<String>().toSet();
     extras = (map['extras'] as List).cast<String>();
+    qty =
+        (map['qty'] as Map?)?.map((k, v) => MapEntry(k as String, v as int)) ??
+        {};
+    perDay = ((map['perDay'] as List?) ?? const []).cast<String>().toSet();
+    onceOnly = ((map['onceOnly'] as List?) ?? const []).cast<String>().toSet();
   }
   final SharedPreferences prefs;
   Trip? trip;
@@ -38,7 +43,132 @@ class Packing {
   Set<Condition> conditions = {};
   Set<String> outgoing = {}, returning = {};
   List<String> extras = [];
+  Map<String, int> qty = {};
+  Set<String> perDay = {};
+  Set<String> onceOnly = {};
   List<String> get carry => prefs.getStringList('carry') ?? [];
+
+  /// Whole nights between departure and arrival, at least one.
+  int get nights {
+    final d = depart, a = arrival;
+    if (d == null || a == null) return 1;
+    final n = a.difference(d).inDays;
+    return n < 1 ? 1 : n;
+  }
+
+  /// Base entries that are one per day: underwear, day clothes, sleepwear.
+  static const perDayBase = {4, 5, 6};
+
+  bool isPerDay(Item item) {
+    if (perDay.contains(item.id)) return true;
+    if (onceOnly.contains(item.id)) return false;
+    final parts = item.id.split(':');
+    if (parts.length != 2) return false;
+    if (!parts[0].startsWith('p') && !parts[0].startsWith('k')) return false;
+    final j = int.tryParse(parts[1]);
+    return j != null && perDayBase.contains(j);
+  }
+
+  /// How many of one item this trip needs.
+  int quantity(Item item) {
+    final set = qty[item.id];
+    if (set != null) return set;
+    if (isPerDay(item)) return nights.clamp(1, 14);
+    return 1;
+  }
+
+  Future<void> setQuantity(Item item, int value) {
+    perDay.remove(item.id);
+    qty[item.id] = value.clamp(1, 30);
+    return save();
+  }
+
+  Future<void> followNights(Item item, bool on) {
+    qty.remove(item.id);
+    if (on) {
+      perDay.add(item.id);
+      onceOnly.remove(item.id);
+    } else {
+      perDay.remove(item.id);
+      onceOnly.add(item.id);
+      qty[item.id] = 1;
+    }
+    return save();
+  }
+
+  Future<void> addExtra(String text) async {
+    final clean = text.trim();
+    if (clean.isEmpty || extras.contains(clean)) return;
+    extras = [...extras, clean];
+    await save();
+  }
+
+  Future<void> renameExtra(int index, String text) async {
+    final clean = text.trim();
+    if (clean.isEmpty || index < 0 || index >= extras.length) return;
+    extras = [...extras]..[index] = clean;
+    await save();
+  }
+
+  Future<void> removeExtra(int index) async {
+    if (index < 0 || index >= extras.length) return;
+    extras = [...extras]..removeAt(index);
+    final id = 'note:$index';
+    outgoing.remove(id);
+    returning.remove(id);
+    for (final set in [outgoing, returning]) {
+      final moved = <String>{};
+      for (final x in set) {
+        if (x.startsWith('note:')) {
+          final k = int.tryParse(x.substring(5));
+          if (k != null && k > index) moved.add('note:${k - 1}');
+          continue;
+        }
+        moved.add(x);
+      }
+      set
+        ..clear()
+        ..addAll(moved);
+    }
+    for (final map in [qty]) {
+      final moved = <String, int>{};
+      for (final e in map.entries) {
+        if (e.key.startsWith('note:')) {
+          final k = int.tryParse(e.key.substring(5));
+          if (k == null || k == index) continue;
+          moved['note:${k > index ? k - 1 : k}'] = e.value;
+          continue;
+        }
+        moved[e.key] = e.value;
+      }
+      map
+        ..clear()
+        ..addAll(moved);
+    }
+    final once = <String>{};
+    for (final x in onceOnly) {
+      if (x.startsWith('note:')) {
+        final k = int.tryParse(x.substring(5));
+        if (k == null || k == index) continue;
+        once.add('note:${k > index ? k - 1 : k}');
+        continue;
+      }
+      once.add(x);
+    }
+    onceOnly = once;
+    final keep = <String>{};
+    for (final x in perDay) {
+      if (x.startsWith('note:')) {
+        final k = int.tryParse(x.substring(5));
+        if (k == null || k == index) continue;
+        keep.add('note:${k > index ? k - 1 : k}');
+        continue;
+      }
+      keep.add(x);
+    }
+    perDay = keep;
+    await save();
+  }
 
   Future<void> start(
     Trip type,
@@ -54,6 +184,9 @@ class Packing {
     this.conditions = {...conditions};
     outgoing.clear();
     returning.clear();
+    qty.clear();
+    perDay.clear();
+    onceOnly.clear();
     extras = List.of(carry);
     return save();
   }
@@ -108,6 +241,9 @@ class Packing {
         'outgoing': outgoing.toList(),
         'returning': returning.toList(),
         'extras': extras,
+        'qty': qty,
+        'perDay': perDay.toList(),
+        'onceOnly': onceOnly.toList(),
       }),
     );
   }

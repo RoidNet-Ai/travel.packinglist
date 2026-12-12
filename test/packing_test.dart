@@ -66,6 +66,41 @@ void main() {
     expect(reopened.extras, isEmpty);
   });
 
+  test('quantities follow the trip length and can be set by hand', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final model = Packing(prefs);
+    await model.start(Trip.city, 1, 0, {});
+    model.depart = DateTime(2027, 3, 1);
+    model.arrival = DateTime(2027, 3, 5);
+    expect(model.nights, 4);
+    final items = model.items(returning: false);
+    Item byId(String id) => items.firstWhere((i) => i.id == id);
+    expect(model.quantity(byId('p0:4')), 4, reason: 'underwear is one a day');
+    expect(model.quantity(byId('p0:6')), 4, reason: 'sleepwear too');
+    expect(model.quantity(byId('p0:0')), 1, reason: 'a cable is one');
+    await model.setQuantity(byId('p0:0'), 3);
+    await model.followNights(byId('p0:4'), false);
+    await model.save();
+    final reopened = Packing(prefs);
+    final again = reopened.items(returning: false);
+    expect(reopened.quantity(again.firstWhere((i) => i.id == 'p0:0')), 3);
+    expect(reopened.quantity(again.firstWhere((i) => i.id == 'p0:4')), 1);
+  });
+
+  test('custom items rename and delete without losing checkmarks', () async {
+    final model = Packing(await SharedPreferences.getInstance());
+    await model.start(Trip.city, 1, 0, {});
+    await model.addExtra('Camera charger');
+    await model.addExtra('Snorkel');
+    expect(model.extras, ['Camera charger', 'Snorkel']);
+    model.outgoing.add('note:1');
+    await model.renameExtra(0, 'Camera charger 65W');
+    expect(model.extras.first, 'Camera charger 65W');
+    await model.removeExtra(0);
+    expect(model.extras, ['Snorkel']);
+    expect(model.outgoing, {'note:0'});
+  });
+
   testWidgets('Arabic family checklist, return side and next-trip note', (
     tester,
   ) async {
@@ -160,6 +195,107 @@ void main() {
     expect(find.text('افتح قائمة العودة'), findsOneWidget);
     expect(find.text('٣٪ جاهزة'), findsOneWidget);
     await snap('packing-ticket-home-ar');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Arabic quantity, own item and copied list', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final prefs = (await tester.runAsync(SharedPreferences.getInstance))!;
+    await prefs.setBool('arabic', true);
+    final model = Packing(prefs);
+    await model.start(Trip.beach, 1, 1, {});
+    model.destination = 'إزمير';
+    model.depart = DateTime(2027, 1, 12);
+    model.arrival = DateTime(2027, 1, 15);
+    await model.save();
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    final capture = Platform.environment['QA_SHOTS'] == '1';
+    final key = GlobalKey();
+    if (capture) {
+      await tester.runAsync(() async {
+        for (final (family, path) in [
+          ('Almarai', 'assets/fonts/Almarai-Regular.ttf'),
+          ('Noto Sans', 'assets/fonts/NotoSans-Regular.ttf'),
+          (
+            'MaterialIcons',
+            '/tmp/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+          ),
+        ]) {
+          final bytes = ByteData.sublistView(File(path).readAsBytesSync());
+          await (FontLoader(family)..addFont(Future.value(bytes))).load();
+        }
+      });
+    }
+    Future<void> snap(String name) async {
+      if (!capture) return;
+      await tester.runAsync(() async {
+        final image =
+            await (key.currentContext!.findRenderObject()!
+                    as RenderRepaintBoundary)
+                .toImage();
+        final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+        File('/downloads/$name.png')
+            .writeAsBytesSync(bytes.buffer.asUint8List());
+        image.dispose();
+      });
+    }
+
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: PackingApp(model: model),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('افتح قائمة الذهاب'));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 8 && find.text('×٣').evaluate().isEmpty; i++) {
+      await tester.drag(find.byType(ListView).last, const Offset(0, -260));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('×٣'), findsWidgets, reason: 'three nights');
+    await tester.tap(find.text('×٣').first);
+    await tester.pumpAndSettle();
+    expect(find.text('واحد عن كل يوم'), findsOneWidget);
+    await snap('packing-quantity-ar');
+    await tester.tap(find.text('إلغاء'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('أضف غرضًا'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'شاحن الساعة');
+    await tester.tap(find.text('أضف'));
+    await tester.pumpAndSettle();
+    expect(model.extras, contains('شاحن الساعة'));
+    for (var i = 0; i < 8 && find.text('شاحن الساعة').evaluate().isEmpty; i++) {
+      await tester.drag(find.byType(ListView).last, const Offset(0, -260));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('شاحن الساعة'), findsOneWidget);
+    await tester.tap(find.text('انسخ القائمة'));
+    await tester.pumpAndSettle();
+    expect(copied, contains('شاحن الساعة'));
+    expect(copied, contains('×٣'));
+    await tester.tap(find.byTooltip('تعديل الغرض'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('إعادة تسمية'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'شاحن ساعة ذكي');
+    await tester.tap(find.text('حفظ'));
+    await tester.pumpAndSettle();
+    expect(find.text('شاحن ساعة ذكي'), findsOneWidget);
+    await snap('packing-checklist-ar');
     expect(tester.takeException(), isNull);
   });
 }
