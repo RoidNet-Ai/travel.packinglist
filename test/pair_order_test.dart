@@ -1,0 +1,44 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// In Arabic, "تم تجهيز ٥ من أصل ١٨" is a run of digits inside RTL text.
+/// Digits are weak-directional, so a naive string can reorder the two numbers
+/// and read "١٨ من أصل ٥" - a lie about how much is packed. This measures
+/// where each number actually lands instead of trusting the eye.
+List<double> _lefts(String text) {
+  final painter = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: const TextStyle(fontSize: 16, fontFamily: 'Almarai'),
+    ),
+    textDirection: TextDirection.rtl,
+  )..layout();
+  final lefts = <double>[];
+  var offset = 0;
+  var inRun = false;
+  for (final ch in text.characters) {
+    final isDigit =
+        '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.contains(
+          ch,
+        );
+    if (isDigit && !inRun) {
+      final boxes = painter.getBoxesForSelection(
+        TextSelection(baseOffset: offset, extentOffset: offset + 1),
+      );
+      lefts.add(boxes.isEmpty ? double.nan : boxes.first.left);
+    }
+    inRun = isDigit;
+    offset += ch.length;
+  }
+  return lefts;
+}
+
+void main() {
+  test('the checked count stays on the right of the total in Arabic', () {
+    const text = 'تم تجهيز ٥ من أصل ١٨';
+    final lefts = _lefts(text).where((v) => !v.isNaN).toList();
+    expect(lefts.length, 2, reason: 'two numbers laid out');
+    // RTL: the first number in the sentence sits further right (larger x).
+    expect(lefts[0], greaterThan(lefts[1]));
+  });
+}
