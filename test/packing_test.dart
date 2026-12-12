@@ -87,6 +87,35 @@ void main() {
     expect(reopened.quantity(again.firstWhere((i) => i.id == 'p0:4')), 1);
   });
 
+  test('trips are kept, reopened and deleted', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final model = Packing(prefs);
+    await model.start(Trip.beach, 2, 1, {Condition.heat});
+    model.destination = 'إزمير';
+    model.depart = DateTime(2027, 1, 12);
+    model.arrival = DateTime(2027, 1, 15);
+    model.outgoing.add('p0:0');
+    await model.save();
+    final beachId = model.id!;
+    await model.start(Trip.umrah, 3, 0, {});
+    model.destination = 'مكة';
+    await model.save();
+    final reopened = Packing(prefs);
+    expect(reopened.trips.length, 2);
+    expect(reopened.trips.first.destination, 'مكة');
+    final beach = reopened.trips.firstWhere((t) => t.id == beachId);
+    expect(beach.checked, 1);
+    expect(beach.total, greaterThan(1));
+    expect(await reopened.open(beachId), isTrue);
+    expect(reopened.destination, 'إزمير');
+    expect(reopened.outgoing, {'p0:0'});
+    expect(reopened.depart, DateTime(2027, 1, 12));
+    await reopened.deleteTrip(beachId);
+    expect(reopened.trips.length, 1);
+    expect(reopened.trip, isNull);
+    expect(reopened.destination, isEmpty);
+  });
+
   test('custom items rename and delete without losing checkmarks', () async {
     final model = Packing(await SharedPreferences.getInstance());
     await model.start(Trip.city, 1, 0, {});
@@ -296,6 +325,69 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('شاحن ساعة ذكي'), findsOneWidget);
     await snap('packing-checklist-ar');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Arabic my trips screen lists saved trips', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final prefs = (await tester.runAsync(SharedPreferences.getInstance))!;
+    await prefs.setBool('arabic', true);
+    final model = Packing(prefs);
+    await model.start(Trip.beach, 2, 1, {});
+    model.destination = 'إزمير';
+    model.depart = DateTime(2027, 1, 12);
+    model.arrival = DateTime(2027, 1, 15);
+    model.outgoing.add('p0:0');
+    await model.save();
+    await model.start(Trip.umrah, 3, 0, {});
+    model.destination = 'مكة';
+    await model.save();
+    final capture = Platform.environment['QA_SHOTS'] == '1';
+    final key = GlobalKey();
+    if (capture) {
+      await tester.runAsync(() async {
+        for (final (family, path) in [
+          ('Almarai', 'assets/fonts/Almarai-Regular.ttf'),
+          (
+            'MaterialIcons',
+            '/tmp/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+          ),
+        ]) {
+          final bytes = ByteData.sublistView(File(path).readAsBytesSync());
+          await (FontLoader(family)..addFont(Future.value(bytes))).load();
+        }
+      });
+    }
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: PackingApp(model: model),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('رحلاتي'));
+    await tester.pumpAndSettle();
+    expect(find.text('مكة'), findsOneWidget);
+    expect(find.text('إزمير'), findsOneWidget);
+    if (capture) {
+      await tester.runAsync(() async {
+        final image =
+            await (key.currentContext!.findRenderObject()!
+                    as RenderRepaintBoundary)
+                .toImage();
+        final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+        File('/downloads/packing-trips-ar.png')
+            .writeAsBytesSync(bytes.buffer.asUint8List());
+        image.dispose();
+      });
+    }
+    await tester.tap(find.text('إزمير'));
+    await tester.pumpAndSettle();
+    expect(find.text('بطاقة الرحلة'), findsOneWidget);
+    expect(model.destination, 'إزمير');
     expect(tester.takeException(), isNull);
   });
 }

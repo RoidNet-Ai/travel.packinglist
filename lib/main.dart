@@ -93,11 +93,12 @@ class _PackingHomeState extends State<PackingHome> {
       txt('What should we plan for?', 'ما ظروف الرحلة؟'),
       txt('Your packing list', 'قائمة تجهيز السفر'),
       txt('Trip pass', 'بطاقة الرحلة'),
+      txt('My trips', 'رحلاتي'),
     ][stage];
     return Scaffold(
       appBar: AppBar(
         title: Text(screen),
-        leading: stage == 3
+        leading: stage == 3 || stage == 5
             ? BackButton(onPressed: () => setState(() => stage = 4))
             : stage > 0 && stage < 3
             ? BackButton(onPressed: () => setState(() => stage--))
@@ -123,6 +124,7 @@ class _PackingHomeState extends State<PackingHome> {
           1 => travellers(),
           2 => options(),
           3 => checklist(),
+          5 => tripsScreen(),
           _ => ticket(),
         },
       ),
@@ -137,6 +139,16 @@ class _PackingHomeState extends State<PackingHome> {
           onPressed: () => setState(() => stage = 4),
           icon: const Icon(Icons.inventory_2_outlined),
           label: Text(txt('Resume current list', 'متابعة القائمة الحالية')),
+        ),
+      if (model.trips.isNotEmpty)
+        OutlinedButton(
+          onPressed: () => setState(() => stage = 5),
+          child: Text(
+            txt(
+              'My trips (${model.trips.length})',
+              'رحلاتي (${number(model.trips.length)})',
+            ),
+          ),
         ),
       Text(
         txt(
@@ -497,15 +509,96 @@ class _PackingHomeState extends State<PackingHome> {
           ),
           child: Text(txt('Open return list', 'افتح قائمة العودة')),
         ),
-        TextButton(
-          onPressed: () => setState(() {
-            selected = null;
-            stage = 0;
-          }),
-          child: Text(txt('New trip', 'رحلة جديدة')),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            TextButton(
+              onPressed: () => setState(() => stage = 5),
+              child: Text(txt('My trips', 'رحلاتي')),
+            ),
+            TextButton(
+              onPressed: () => setState(() {
+                selected = null;
+                stage = 0;
+              }),
+              child: Text(txt('New trip', 'رحلة جديدة')),
+            ),
+          ],
         ),
       ],
     );
+  }
+
+  Widget tripsScreen() {
+    final trips = model.trips;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (trips.isEmpty)
+          Text(
+            txt(
+              'No trips saved yet. Every trip you make stays here.',
+              'لا رحلات محفوظة بعد. كل رحلة تجهزها تبقى هنا.',
+            ),
+          ),
+        for (final t in trips)
+          Card(
+            margin: const EdgeInsets.only(bottom: 10),
+            child: ListTile(
+              title: Text(
+                t.destination.isEmpty
+                    ? local(tripLabels[t.trip]!, widget.ar)
+                    : t.destination,
+              ),
+              subtitle: Text(
+                '${dateLabel(t.depart)} · '
+                '${number(t.checked)}/${number(t.total)}',
+              ),
+              trailing: IconButton(
+                tooltip: txt('Delete trip', 'حذف الرحلة'),
+                icon: const Icon(Icons.delete_outline),
+                onPressed: () => deleteTrip(t),
+              ),
+              onTap: () async {
+                final opened = await model.open(t.id);
+                if (!opened || !mounted) return;
+                setState(() {
+                  stage = 4;
+                  back = false;
+                  byBag = true;
+                });
+              },
+            ),
+          ),
+      ],
+    );
+  }
+
+  Future<void> deleteTrip(TripSummary t) async {
+    final name = t.destination.isEmpty
+        ? local(tripLabels[t.trip]!, widget.ar)
+        : t.destination;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(txt('Delete this trip?', 'حذف هذه الرحلة؟')),
+        content: Text(name),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(txt('Keep it', 'أبقها')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(txt('Delete', 'حذف')),
+          ),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    await model.deleteTrip(t.id);
+    if (!mounted) return;
+    setState(() => stage = model.trip == null ? 0 : 5);
   }
 
   Widget checklist() {

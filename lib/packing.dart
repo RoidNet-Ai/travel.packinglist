@@ -11,11 +11,35 @@ class Item {
   final Entry entry;
 }
 
+class TripSummary {
+  TripSummary({
+    required this.id,
+    required this.trip,
+    required this.destination,
+    required this.depart,
+    required this.arrival,
+    required this.checked,
+    required this.total,
+  });
+
+  final String id;
+  final Trip trip;
+  final String destination;
+  final DateTime? depart;
+  final DateTime? arrival;
+  final int checked;
+  final int total;
+}
+
 class Packing {
   Packing(this.prefs) {
     final raw = prefs.getString('trip');
     if (raw == null) return;
-    final map = jsonDecode(raw) as Map<String, dynamic>;
+    _load(jsonDecode(raw) as Map<String, dynamic>);
+  }
+
+  void _load(Map<String, dynamic> map) {
+    id = map['id'] as String?;
     trip = Trip.values.byName(map['type'] as String);
     destination = map['destination'] as String? ?? '';
     depart = DateTime.tryParse(map['depart'] as String? ?? '');
@@ -34,7 +58,9 @@ class Packing {
     perDay = ((map['perDay'] as List?) ?? const []).cast<String>().toSet();
     onceOnly = ((map['onceOnly'] as List?) ?? const []).cast<String>().toSet();
   }
+
   final SharedPreferences prefs;
+  String? id;
   Trip? trip;
   String destination = '';
   DateTime? depart, arrival;
@@ -176,6 +202,7 @@ class Packing {
     int kids,
     Set<Condition> conditions,
   ) {
+    id = DateTime.now().toIso8601String();
     trip = type;
     destination = '';
     depart = arrival = null;
@@ -227,24 +254,79 @@ class Packing {
     ];
   }
 
-  Future<void> save() async {
+  /// Every trip kept on this device, newest first.
+  List<Map<String, dynamic>> get archiveRaw {
+    final raw = prefs.getString('trips');
+    if (raw == null) return [];
+    return (jsonDecode(raw) as List).cast<Map<String, dynamic>>();
+  }
+
+  List<TripSummary> get trips => [
+    for (final map in archiveRaw)
+      if (Trip.values.byName(map['type'] as String) case final type)
+        TripSummary(
+          id: map['id'] as String? ?? '',
+          trip: type,
+          destination: map['destination'] as String? ?? '',
+          depart: DateTime.tryParse(map['depart'] as String? ?? ''),
+          arrival: DateTime.tryParse(map['arrival'] as String? ?? ''),
+          checked: (map['outgoing'] as List?)?.length ?? 0,
+          total: map['total'] as int? ?? 0,
+        ),
+  ];
+
+  /// Reopens a stored trip, with its ticks, counts and notes.
+  Future<bool> open(String tripId) async {
+    final match = archiveRaw.where((m) => m['id'] == tripId);
+    if (match.isEmpty) return false;
+    _load(match.first);
+    await save();
+    return true;
+  }
+
+  Future<void> deleteTrip(String tripId) async {
     await prefs.setString(
-      'trip',
-      jsonEncode({
-        'type': trip!.name,
-        'destination': destination,
-        'depart': depart?.toIso8601String(),
-        'arrival': arrival?.toIso8601String(),
-        'adults': adults,
-        'kids': kids,
-        'conditions': conditions.map((x) => x.name).toList(),
-        'outgoing': outgoing.toList(),
-        'returning': returning.toList(),
-        'extras': extras,
-        'qty': qty,
-        'perDay': perDay.toList(),
-        'onceOnly': onceOnly.toList(),
-      }),
+      'trips',
+      jsonEncode(archiveRaw.where((m) => m['id'] != tripId).toList()),
     );
+    if (id != tripId) return;
+    await prefs.remove('trip');
+    id = null;
+    trip = null;
+    destination = '';
+    depart = arrival = null;
+    adults = 1;
+    kids = 0;
+    conditions = {};
+    outgoing = {};
+    returning = {};
+    extras = [];
+    qty.clear();
+    perDay.clear();
+    onceOnly.clear();
+  }
+
+  Future<void> save() async {
+    final map = {
+      'id': id,
+      'type': trip!.name,
+      'destination': destination,
+      'depart': depart?.toIso8601String(),
+      'arrival': arrival?.toIso8601String(),
+      'adults': adults,
+      'kids': kids,
+      'conditions': conditions.map((x) => x.name).toList(),
+      'outgoing': outgoing.toList(),
+      'returning': returning.toList(),
+      'extras': extras,
+      'qty': qty,
+      'perDay': perDay.toList(),
+      'onceOnly': onceOnly.toList(),
+      'total': items(returning: false).length,
+    };
+    await prefs.setString('trip', jsonEncode(map));
+    final kept = archiveRaw.where((m) => m['id'] != id).toList()
+      ..insert(0, map);
+    await prefs.setString('trips', jsonEncode(kept.take(20).toList()));
   }
 }
