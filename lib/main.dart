@@ -444,8 +444,13 @@ class _PackingHomeState extends State<PackingHome> {
                   onTap: () => editDate(false),
                 ),
                 const SizedBox(height: 8),
+                // The percent sign and its number are a bidi pair: unwrapped
+                // it renders "٪٠" instead of "٠٪" on the device. An isolate
+                // keeps the pair together while the word stays after it.
                 Text(
-                  txt('$percent% packed', '${number(percent)}٪ جاهزة'),
+                  widget.ar
+                      ? '\u2066${number(percent)}٪\u2069 جاهزة'
+                      : '$percent% packed',
                   style: const TextStyle(color: Colors.white),
                 ),
                 const SizedBox(height: 8),
@@ -692,9 +697,12 @@ class _PackingHomeState extends State<PackingHome> {
                     const SizedBox(width: 8),
                     SizedBox(
                       width: 40,
-                      child: Text(
-                        '٪${number(((totals[bag]?.$1 ?? 0) == 0 ? 0 : (100 * (totals[bag]!.$2) / totals[bag]!.$1).round()))}',
-                        textAlign: TextAlign.end,
+                      child: Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Text(
+                          '${number(((totals[bag]?.$1 ?? 0) == 0 ? 0 : (100 * (totals[bag]!.$2) / totals[bag]!.$1).round()))}٪',
+                          textAlign: TextAlign.end,
+                        ),
                       ),
                     ),
                   ],

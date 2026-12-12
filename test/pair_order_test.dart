@@ -41,4 +41,24 @@ void main() {
     // RTL: the first number in the sentence sits further right (larger x).
     expect(lefts[0], greaterThan(lefts[1]));
   });
+
+  test('the percent sign stays after its number in Arabic', () {
+    // Exactly how the ticket builds it: an isolate around number + sign.
+    final text = '\u2066\u0663٪\u2069 جاهزة';
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: const TextStyle(fontSize: 16)),
+      textDirection: TextDirection.rtl,
+    )..layout();
+    double leftOf(String needle) {
+      final at = text.indexOf(needle);
+      final boxes = painter.getBoxesForSelection(
+        TextSelection(baseOffset: at, extentOffset: at + 1),
+      );
+      return boxes.isEmpty ? double.nan : boxes.first.left;
+    }
+
+    // The sign belongs on the right of its number, as in "٣٪". Without the
+    // isolate the pair flipped on the device and read "٪٣".
+    expect(leftOf('٪'), greaterThan(leftOf('\u0663')));
+  });
 }
