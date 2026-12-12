@@ -295,7 +295,10 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(find.text('×٣'), findsWidgets, reason: 'three nights');
-    await tester.tap(find.text('×٣').first);
+    final row = find.text('ملابس داخلية وجوارب').first;
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.longPress(row);
     await tester.pumpAndSettle();
     expect(find.text('واحد عن كل يوم'), findsOneWidget);
     await snap('packing-quantity-ar');
@@ -316,7 +319,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(copied, contains('شاحن الساعة'));
     expect(copied, contains('×٣'));
-    await tester.tap(find.byTooltip('تعديل الغرض'));
+    final menu = find.byTooltip('تعديل الغرض');
+    await tester.ensureVisible(menu);
+    await tester.pumpAndSettle();
+    await tester.tap(menu);
     await tester.pumpAndSettle();
     await tester.tap(find.text('إعادة تسمية'));
     await tester.pumpAndSettle();
@@ -420,6 +426,83 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('بطاقة الرحلة'), findsOneWidget);
     expect(model.destination, 'إزمير');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Arabic checklist search and still-to-pack filter', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final prefs = (await tester.runAsync(SharedPreferences.getInstance))!;
+    await prefs.setBool('arabic', true);
+    final model = Packing(prefs);
+    await model.start(Trip.city, 1, 0, {});
+    model.destination = 'إزمير';
+    model.depart = DateTime(2027, 1, 12);
+    model.arrival = DateTime(2027, 1, 15);
+    await model.save();
+    final capture = Platform.environment['QA_SHOTS'] == '1';
+    final key = GlobalKey();
+    if (capture) {
+      await tester.runAsync(() async {
+        for (final (family, path) in [
+          ('Almarai', 'assets/fonts/Almarai-Regular.ttf'),
+          (
+            'MaterialIcons',
+            '/tmp/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+          ),
+        ]) {
+          final bytes = ByteData.sublistView(File(path).readAsBytesSync());
+          await (FontLoader(family)..addFont(Future.value(bytes))).load();
+        }
+      });
+    }
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: PackingApp(model: model),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('افتح قائمة الذهاب'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('ابحث عن غرض'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'جواز');
+    await tester.pumpAndSettle();
+    expect(find.text('النتائج: ١'), findsOneWidget);
+    expect(find.textContaining('جواز'), findsWidgets);
+    expect(find.textContaining('فرشاة'), findsNothing);
+    if (capture) {
+      await tester.runAsync(() async {
+        final image =
+            await (key.currentContext!.findRenderObject()!
+                    as RenderRepaintBoundary)
+                .toImage();
+        final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+        File('/downloads/packing-search-ar.png')
+            .writeAsBytesSync(bytes.buffer.asUint8List());
+        image.dispose();
+      });
+    }
+    await tester.tap(find.byTooltip('ابحث عن غرض'));
+    await tester.pumpAndSettle();
+    final firstBox = find.byType(Checkbox).first;
+    await tester.tap(firstBox);
+    await tester.pumpAndSettle();
+    final packedName = (tester.widget<Checkbox>(firstBox).value == true)
+        ? true
+        : false;
+    expect(packedName, isTrue);
+    await tester.tap(find.text('المتبقي فقط'));
+    await tester.pumpAndSettle();
+    expect(
+      find.byType(Checkbox).evaluate().length,
+      lessThan(model.items(returning: false).length),
+    );
     expect(tester.takeException(), isNull);
   });
 }

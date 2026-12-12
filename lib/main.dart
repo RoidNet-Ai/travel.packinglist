@@ -84,6 +84,8 @@ class _PackingHomeState extends State<PackingHome> {
   int adults = 1, kids = 0;
   final conditions = <Condition>{};
   bool back = false, byBag = true, finishing = false;
+  bool searching = false, hidePacked = false;
+  String query = '';
 
   @override
   Widget build(BuildContext context) {
@@ -111,6 +113,15 @@ class _PackingHomeState extends State<PackingHome> {
               style: TextStyle(fontFamily: 'Almarai'),
             ),
           ),
+          if (stage == 3)
+            IconButton(
+              icon: Icon(searching ? Icons.search_off : Icons.search),
+              tooltip: txt('Find an item', 'ابحث عن غرض'),
+              onPressed: () => setState(() {
+                searching = !searching;
+                if (!searching) query = '';
+              }),
+            ),
           IconButton(
             icon: const Icon(Icons.info_outline),
             tooltip: txt('About', 'حول التطبيق'),
@@ -643,11 +654,16 @@ class _PackingHomeState extends State<PackingHome> {
   Widget checklist() {
     final items = model.items(returning: back);
     final checks = back ? model.returning : model.outgoing;
+    final needle = query.trim().toLowerCase();
     final groups = <String, List<Item>>{};
     for (final item in items) {
-      final name = byBag ? bagName(item.entry.$1) : personName(item.person);
-      groups.putIfAbsent(name, () => []).add(item);
+      final name = widget.ar ? item.entry.$3 : item.entry.$2;
+      if (hidePacked && checks.contains(item.id)) continue;
+      if (needle.isNotEmpty && !name.toLowerCase().contains(needle)) continue;
+      final group = byBag ? bagName(item.entry.$1) : personName(item.person);
+      groups.putIfAbsent(group, () => []).add(item);
     }
+    final shown = groups.values.fold(0, (sum, list) => sum + list.length);
     return Column(
       children: [
         Padding(
@@ -682,6 +698,7 @@ class _PackingHomeState extends State<PackingHome> {
               ),
               Wrap(
                 spacing: 8,
+                runSpacing: 4,
                 children: [
                   ChoiceChip(
                     label: Text(txt('By bag', 'حسب الحقيبة')),
@@ -693,8 +710,26 @@ class _PackingHomeState extends State<PackingHome> {
                     selected: !byBag,
                     onSelected: (_) => setState(() => byBag = false),
                   ),
+                  FilterChip(
+                    label: Text(txt('Still to pack', 'المتبقي فقط')),
+                    selected: hidePacked,
+                    onSelected: (on) => setState(() => hidePacked = on),
+                  ),
                 ],
               ),
+              if (searching) ...[
+                const SizedBox(height: 8),
+                TextField(
+                  autofocus: true,
+                  onChanged: (v) => setState(() => query = v),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    prefixIcon: const Icon(Icons.search, size: 18),
+                    hintText: txt('Type to find an item', 'اكتب للبحث عن غرض'),
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -702,6 +737,22 @@ class _PackingHomeState extends State<PackingHome> {
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             children: [
+              if (groups.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 32),
+                  child: Text(
+                    txt('Nothing matches that.', 'لا يوجد غرض يطابق ذلك.'),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              if (needle.isNotEmpty && groups.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    txt('$shown found', 'النتائج: ${number(shown)}'),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
               for (final group in groups.entries) ...[
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
