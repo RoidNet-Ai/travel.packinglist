@@ -1052,28 +1052,9 @@ class _PackingHomeState extends State<PackingHome> {
   }
 
   Future<void> addItem() async {
-    var typed = '';
     final text = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(txt('Add your own item', 'أضف غرضًا خاصًا بك')),
-        content: TextField(
-          autofocus: true,
-          maxLength: 80,
-          onChanged: (v) => typed = v,
-          decoration: InputDecoration(labelText: txt('Item', 'الغرض')),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(txt('Cancel', 'إلغاء')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(typed.trim()),
-            child: Text(txt('Add', 'أضف')),
-          ),
-        ],
-      ),
+      builder: (ctx) => _AddItemDialog(ar: widget.ar, known: model.knownExtras),
     );
     if (!mounted || text == null || text.isEmpty) return;
     await model.addExtra(text);
@@ -1292,6 +1273,85 @@ class _FootAction extends StatelessWidget {
       ),
       icon: Icon(icon, size: 18),
       label: Text(label),
+    );
+  }
+}
+
+/// Add-your-own-item dialog. Your earlier trips' items are offered as chips so
+/// the common case is one tap, and the field is still there for anything new.
+class _AddItemDialog extends StatefulWidget {
+  const _AddItemDialog({required this.ar, required this.known});
+
+  final bool ar;
+  final List<String> known;
+
+  @override
+  State<_AddItemDialog> createState() => _AddItemDialogState();
+}
+
+class _AddItemDialogState extends State<_AddItemDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  String txt(String en, String ar) => widget.ar ? ar : en;
+
+  @override
+  Widget build(BuildContext context) {
+    final known = widget.known.take(6).toList();
+    return AlertDialog(
+      title: Text(txt('Add your own item', 'أضف غرضًا خاصًا بك')),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _controller,
+            autofocus: known.isEmpty,
+            maxLength: 80,
+            decoration: InputDecoration(labelText: txt('Item', 'الغرض')),
+          ),
+          if (known.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              txt('From earlier trips', 'من رحلات سابقة'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final text in known)
+                  ActionChip(
+                    label: Text(text),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => setState(() {
+                      _controller.text = text;
+                      _controller.selection = TextSelection.collapsed(
+                        offset: text.length,
+                      );
+                    }),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(txt('Cancel', 'إلغاء')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
+          child: Text(txt('Add', 'أضف')),
+        ),
+      ],
     );
   }
 }

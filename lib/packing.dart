@@ -74,6 +74,23 @@ class Packing {
   Set<String> onceOnly = {};
   List<String> get carry => prefs.getStringList('carry') ?? [];
 
+  /// Your own items from earlier trips, newest first, so adding one again is
+  /// a tap instead of typing it from memory.
+  List<String> get knownExtras {
+    final seen = <String>{};
+    final out = <String>[];
+    for (final map in archiveRaw) {
+      for (final raw in (map['extras'] as List? ?? const [])) {
+        final text = raw is String ? raw.trim() : '';
+        if (text.isNotEmpty && seen.add(text)) out.add(text);
+      }
+    }
+    for (final text in extras) {
+      if (seen.add(text)) out.add(text);
+    }
+    return out;
+  }
+
   /// Whole nights between departure and arrival, at least one.
   int get nights {
     final d = depart, a = arrival;
