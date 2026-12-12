@@ -330,6 +330,9 @@ void main() {
     await tester.tap(find.text('حفظ'));
     await tester.pumpAndSettle();
     expect(find.text('شاحن ساعة ذكي'), findsOneWidget);
+    // Let the copy snackbar go away so the shot shows the real footer.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
     await snap('packing-checklist-ar');
     expect(tester.takeException(), isNull);
   });

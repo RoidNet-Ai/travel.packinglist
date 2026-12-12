@@ -835,38 +835,50 @@ class _PackingHomeState extends State<PackingHome> {
             ],
           ),
         ),
+        const Divider(height: 1),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Wrap(
-            spacing: 6,
-            alignment: WrapAlignment.center,
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 2),
+          child: Column(
             children: [
-              TextButton.icon(
-                onPressed: addItem,
-                icon: const Icon(Icons.add),
-                label: Text(txt('Add item', 'أضف غرضًا')),
+              Wrap(
+                spacing: 4,
+                alignment: WrapAlignment.center,
+                children: [
+                  _FootAction(
+                    icon: Icons.add,
+                    label: txt('Add item', 'أضف غرضًا'),
+                    onPressed: addItem,
+                  ),
+                  _FootAction(
+                    icon: Icons.share_outlined,
+                    label: txt('Share list', 'شارك القائمة'),
+                    onPressed: shareList,
+                  ),
+                  _FootAction(
+                    icon: Icons.copy_all_outlined,
+                    label: txt('Copy list', 'انسخ القائمة'),
+                    onPressed: copyList,
+                  ),
+                ],
               ),
-              TextButton.icon(
-                onPressed: shareList,
-                icon: const Icon(Icons.share_outlined),
-                label: Text(txt('Share list', 'شارك القائمة')),
-              ),
-              TextButton.icon(
-                onPressed: copyList,
-                icon: const Icon(Icons.copy_all_outlined),
-                label: Text(txt('Copy list', 'انسخ القائمة')),
-              ),
-              TextButton.icon(
-                onPressed: notes,
-                icon: const Icon(Icons.note_add_outlined),
-                label: Text(txt('Next-trip notes', 'ملاحظات للرحلة المقبلة')),
-              ),
-              TextButton(
-                onPressed: () => setState(() {
-                  selected = null;
-                  stage = 0;
-                }),
-                child: Text(txt('New trip', 'رحلة جديدة')),
+              Wrap(
+                spacing: 4,
+                alignment: WrapAlignment.center,
+                children: [
+                  _FootAction(
+                    icon: Icons.note_add_outlined,
+                    label: txt('Next-trip notes', 'ملاحظات للرحلة المقبلة'),
+                    onPressed: notes,
+                  ),
+                  _FootAction(
+                    icon: Icons.refresh,
+                    label: txt('New trip', 'رحلة جديدة'),
+                    onPressed: () => setState(() {
+                      selected = null;
+                      stage = 0;
+                    }),
+                  ),
+                ],
               ),
             ],
           ),
@@ -1255,4 +1267,31 @@ class _PackingHomeState extends State<PackingHome> {
       ],
     ),
   );
+}
+
+/// A compact footer action: small text, tight padding, still a full tap target.
+class _FootAction extends StatelessWidget {
+  const _FootAction({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        textStyle: const TextStyle(fontFamily: 'Almarai', fontSize: 13),
+      ),
+      icon: Icon(icon, size: 18),
+      label: Text(label),
+    );
+  }
 }
