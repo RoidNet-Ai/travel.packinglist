@@ -23,16 +23,10 @@ flutter:
     - assets/fonts/NOTICE.txt
   fonts:
     - family: Almarai
-      assets:
-    - assets/fonts/Almarai-OFL.txt
-    - assets/fonts/NOTICE.txt
-  fonts:
+      fonts:
         - asset: assets/fonts/Almarai-Regular.ttf
         - asset: assets/fonts/Almarai-Bold.ttf
           weight: 700
     - family: Noto Sans
-      assets:
-    - assets/fonts/Almarai-OFL.txt
-    - assets/fonts/NOTICE.txt
-  fonts:
+      fonts:
         - asset: assets/fonts/NotoSans-Regular.ttf

@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'packing.dart';
 import 'templates.dart';
+import 'upgrade/upgrade_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -11,8 +12,13 @@ Future<void> main() async {
 }
 
 class PackingApp extends StatefulWidget {
-  const PackingApp({super.key, required this.model});
+  const PackingApp({
+    super.key,
+    required this.model,
+    this.storeOffers = const NoStoreOffers(),
+  });
   final Packing model;
+  final StoreOffers storeOffers;
 
   @override
   State<PackingApp> createState() => _PackingAppState();
@@ -41,6 +47,7 @@ class _PackingAppState extends State<PackingApp> {
     home: PackingHome(
       model: widget.model,
       ar: ar,
+      storeOffers: widget.storeOffers,
       changeLanguage: () async {
         setState(() => ar = !ar);
         await widget.model.prefs.setBool('arabic', ar);
@@ -55,15 +62,18 @@ class PackingHome extends StatefulWidget {
     required this.model,
     required this.ar,
     required this.changeLanguage,
+    required this.storeOffers,
   });
   final Packing model;
   final bool ar;
   final VoidCallback changeLanguage;
+  final StoreOffers storeOffers;
   @override
   State<PackingHome> createState() => _PackingHomeState();
 }
 
 class _PackingHomeState extends State<PackingHome> {
+  late final upgrade = UpgradePrompt(widget.storeOffers);
   Packing get model => widget.model;
   String txt(String en, String ar) => widget.ar ? ar : en;
   late int stage = model.trip == null ? 0 : 3;
@@ -346,6 +356,12 @@ class _PackingHomeState extends State<PackingHome> {
                             : checks.remove(item.id),
                       );
                       await model.save();
+                      if (mounted &&
+                          value == true &&
+                          !back &&
+                          checks.length == 1) {
+                        await upgrade.afterFirstValue(context, ar: widget.ar);
+                      }
                     },
                   ),
               ],
