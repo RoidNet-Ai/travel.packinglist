@@ -529,35 +529,57 @@ class _PackingHomeState extends State<PackingHome> {
     );
   }
 
+  String packedLabel(int checked, int total) => txt(
+    '$checked of $total packed',
+    'تم تجهيز ${number(checked)} من أصل ${number(total)}',
+  );
+
   Widget tripsScreen() {
     final trips = model.trips;
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
         if (trips.isEmpty)
-          Text(
-            txt(
-              'No trips saved yet. Every trip you make stays here.',
-              'لا رحلات محفوظة بعد. كل رحلة تجهزها تبقى هنا.',
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Text(
+              txt(
+                'No trips saved yet. Every trip you make stays here.',
+                'لا رحلات محفوظة بعد. كل رحلة تجهزها تبقى هنا.',
+              ),
+              textAlign: TextAlign.center,
             ),
           ),
         for (final t in trips)
           Card(
-            margin: const EdgeInsets.only(bottom: 10),
+            margin: const EdgeInsets.only(bottom: 8),
             child: ListTile(
+              dense: true,
+              visualDensity: const VisualDensity(vertical: -2),
+              contentPadding: const EdgeInsetsDirectional.only(
+                start: 16,
+                end: 4,
+              ),
               title: Text(
                 t.destination.isEmpty
                     ? local(tripLabels[t.trip]!, widget.ar)
                     : t.destination,
               ),
               subtitle: Text(
-                '${dateLabel(t.depart)} · '
-                '${number(t.checked)}/${number(t.total)}',
+                widget.ar
+                    ? '${dateLabel(t.depart)}، ${packedLabel(t.checked, t.total)}'
+                    : '${dateLabel(t.depart)} · ${packedLabel(t.checked, t.total)}',
               ),
-              trailing: IconButton(
-                tooltip: txt('Delete trip', 'حذف الرحلة'),
-                icon: const Icon(Icons.delete_outline),
-                onPressed: () => deleteTrip(t),
+              trailing: PopupMenuButton<String>(
+                tooltip: txt('Trip options', 'خيارات الرحلة'),
+                icon: const Icon(Icons.more_vert, size: 20),
+                onSelected: (_) => deleteTrip(t),
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Text(txt('Delete trip', 'حذف الرحلة')),
+                  ),
+                ],
               ),
               onTap: () async {
                 final opened = await model.open(t.id);
@@ -570,6 +592,23 @@ class _PackingHomeState extends State<PackingHome> {
               },
             ),
           ),
+        const SizedBox(height: 8),
+        Text(
+          txt(
+            'Trips stay on this device and reopen with their ticks.',
+            'تبقى الرحلات على هذا الجهاز وتُفتح مع علاماتها.',
+          ),
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton(
+          onPressed: () => setState(() {
+            selected = null;
+            stage = 0;
+          }),
+          child: Text(txt('Start a new trip', 'ابدأ رحلة جديدة')),
+        ),
       ],
     );
   }

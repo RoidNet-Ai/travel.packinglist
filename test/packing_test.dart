@@ -372,6 +372,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('مكة'), findsOneWidget);
     expect(find.text('إزمير'), findsOneWidget);
+    String digits(int n) => n.toString().replaceAllMapped(
+      RegExp(r'[0-9]'),
+      (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)],
+    );
+    final summaries = model.trips;
+    final mecca = summaries.firstWhere((t) => t.destination == 'مكة');
+    final izmir = summaries.firstWhere((t) => t.destination == 'إزمير');
+    expect(mecca.checked, 0);
+    expect(izmir.checked, 1);
+    expect(
+      find.textContaining(
+        'تم تجهيز ${digits(mecca.checked)} من أصل ${digits(mecca.total)}',
+      ),
+      findsOneWidget,
+      reason: 'a trip with nothing packed still reads as a full sentence',
+    );
+    expect(
+      find.textContaining(
+        'تم تجهيز ${digits(izmir.checked)} من أصل ${digits(izmir.total)}',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('/'),
+      findsNothing,
+      reason: 'no bare fractions anywhere on the screen',
+    );
+    expect(
+      find.byIcon(Icons.delete_outline),
+      findsNothing,
+      reason: 'delete sits behind the row menu',
+    );
     if (capture) {
       await tester.runAsync(() async {
         final image =
