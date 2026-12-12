@@ -62,4 +62,22 @@ void main() {
     // the isolate the pair fell into the English order, number then sign.
     expect(leftOf('٪'), greaterThan(leftOf('\u0663')));
   });
+
+  test('the English line keeps the sign after its number', () {
+    const text = '0% packed';
+    final painter = TextPainter(
+      text: const TextSpan(text: text, style: TextStyle(fontSize: 16)),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    double leftOf(String needle) {
+      final at = text.indexOf(needle);
+      final boxes = painter.getBoxesForSelection(
+        TextSelection(baseOffset: at, extentOffset: at + 1),
+      );
+      return boxes.isEmpty ? double.nan : boxes.first.left;
+    }
+
+    // The Arabic fix must not have dragged English along with it.
+    expect(leftOf('%'), greaterThan(leftOf('0')));
+  });
 }
