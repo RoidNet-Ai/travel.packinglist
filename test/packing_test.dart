@@ -156,6 +156,9 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text('إزمير'), findsOneWidget);
+    expect(find.text('افتح قائمة الذهاب'), findsOneWidget);
+    expect(find.text('افتح قائمة العودة'), findsOneWidget);
+    expect(find.text('٣٪ جاهزة'), findsOneWidget);
     await snap('packing-ticket-home-ar');
     expect(tester.takeException(), isNull);
   });

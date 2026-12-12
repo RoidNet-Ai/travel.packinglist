@@ -204,7 +204,7 @@ class _PackingHomeState extends State<PackingHome> {
             tooltip: txt('Remove one', 'إنقاص واحد'),
             icon: const Icon(Icons.remove),
           ),
-          Text('$n', style: Theme.of(context).textTheme.titleLarge),
+          Text(number(n), style: Theme.of(context).textTheme.titleLarge),
           IconButton(
             onPressed: n < 8 ? () => set(n + 1) : null,
             tooltip: txt('Add one', 'إضافة واحد'),
@@ -338,12 +338,19 @@ class _PackingHomeState extends State<PackingHome> {
     await model.save();
   }
 
+  String number(int n) => widget.ar
+      ? n.toString().replaceAllMapped(
+          RegExp(r'[0-9]'),
+          (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)],
+        )
+      : '$n';
+
   Widget ticket() {
     final total = model.items(returning: false).length;
+    final percent = total == 0
+        ? 0
+        : (100 * model.outgoing.length / total).round();
     final theme = Theme.of(context);
-    String count(int n) => widget.ar
-        ? n.toString().split('').map((d) => '٠١٢٣٤٥٦٧٨٩'[int.parse(d)]).join()
-        : '$n';
     void list(bool returning) => setState(() {
       back = returning;
       stage = 3;
@@ -415,10 +422,7 @@ class _PackingHomeState extends State<PackingHome> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  txt(
-                    '${count(model.outgoing.length)} of ${count(total)} packed',
-                    '${count(model.outgoing.length)} من ${count(total)} جاهزة',
-                  ),
+                  txt('$percent% packed', '${number(percent)}٪ جاهزة'),
                   style: const TextStyle(color: Colors.white),
                 ),
                 const SizedBox(height: 8),
@@ -520,7 +524,7 @@ class _PackingHomeState extends State<PackingHome> {
               Text(
                 txt(
                   '${checks.length} of ${items.length} checked',
-                  '${checks.length} من ${items.length} عليها علامة',
+                  'تم تجهيز ${number(checks.length)} من أصل ${number(items.length)}',
                 ),
               ),
               const SizedBox(height: 10),
@@ -623,11 +627,11 @@ class _PackingHomeState extends State<PackingHome> {
   String personName(int? person) {
     if (person == null) return txt('Shared', 'مشترك');
     if (person < model.adults) {
-      return txt('Adult ${person + 1}', 'بالغ ${person + 1}');
+      return txt('Adult ${person + 1}', 'البالغ ${number(person + 1)}');
     }
     return txt(
       'Child ${person - model.adults + 1}',
-      'طفل ${person - model.adults + 1}',
+      'الطفل ${number(person - model.adults + 1)}',
     );
   }
 
