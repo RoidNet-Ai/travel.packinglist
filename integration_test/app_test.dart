@@ -51,6 +51,19 @@ void main() {
     await tester.pumpAndSettle();
     await shot('05-checklist');
 
+    // The count between the plus and the minus has to read as a value on a
+    // real screen: capture it at one and at twelve.
+    await tester.longPress(find.byType(ListTile).first);
+    await tester.pumpAndSettle();
+    await shot('05b-quantity-one');
+    for (var i = 0; i < 11; i++) {
+      await tester.tap(find.byTooltip('أضف واحدًا'));
+      await tester.pumpAndSettle();
+    }
+    await shot('05c-quantity-twelve');
+    await tester.tap(find.text('إلغاء'));
+    await tester.pumpAndSettle();
+
     await tester.tap(find.text('العودة'));
     await tester.pumpAndSettle();
     await shot('06-return-list');

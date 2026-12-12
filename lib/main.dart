@@ -229,7 +229,7 @@ class _PackingHomeState extends State<PackingHome> {
             tooltip: txt('Remove one', 'إنقاص واحد'),
             icon: const Icon(Icons.remove),
           ),
-          Text(number(n), style: Theme.of(context).textTheme.titleLarge),
+          countPill(n),
           IconButton(
             onPressed: n < 8 ? () => set(n + 1) : null,
             tooltip: txt('Add one', 'إضافة واحد'),
@@ -887,6 +887,34 @@ class _PackingHomeState extends State<PackingHome> {
     );
   }
 
+  /// A count reads as a value, not a divider: Arabic-Indic 1 is a bare
+  /// stroke, so it needs weight and a tinted pill to be unmistakable between
+  /// a plus and a minus.
+  Widget countPill(int n, {bool large = false}) {
+    final theme = Theme.of(context);
+    return Container(
+      constraints: BoxConstraints(minWidth: large ? 64 : 48),
+      padding: EdgeInsets.symmetric(
+        horizontal: large ? 16 : 12,
+        vertical: large ? 8 : 5,
+      ),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primary.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        number(n),
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontFamily: widget.ar ? 'Almarai' : null,
+          fontSize: large ? 26 : 20,
+          fontWeight: FontWeight.w800,
+          color: theme.colorScheme.primary,
+        ),
+      ),
+    );
+  }
+
   Widget row(Item item, Set<String> checks) {
     final name = widget.ar ? item.entry.$3 : item.entry.$2;
     final done = checks.contains(item.id);
@@ -1003,11 +1031,8 @@ class _PackingHomeState extends State<PackingHome> {
                     icon: const Icon(Icons.remove),
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(
-                      number(value),
-                      style: Theme.of(ctx).textTheme.headlineMedium,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: countPill(value, large: true),
                   ),
                   IconButton(
                     onPressed: value < 30 ? () => update(() => value++) : null,
