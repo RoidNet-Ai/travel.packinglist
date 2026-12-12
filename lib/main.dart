@@ -899,7 +899,9 @@ class _PackingHomeState extends State<PackingHome> {
         vertical: large ? 8 : 5,
       ),
       decoration: BoxDecoration(
-        color: theme.colorScheme.primary.withValues(alpha: 0.12),
+        // Solid, not a tint: on the device a pale pill faded into the card and
+        // the stroke of ١ could still read as a divider.
+        color: theme.colorScheme.primary,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
@@ -909,7 +911,7 @@ class _PackingHomeState extends State<PackingHome> {
           fontFamily: widget.ar ? 'Almarai' : null,
           fontSize: large ? 26 : 20,
           fontWeight: FontWeight.w800,
-          color: theme.colorScheme.primary,
+          color: theme.colorScheme.onPrimary,
         ),
       ),
     );
