@@ -27,15 +27,28 @@ class UpgradeOffer {
   final Future<bool> Function() restore;
 }
 
-/// Call only from the completed free flow, never from startup or resume.
+/// Final onboarding step and explicit taps on real locked features only.
 class UpgradePrompt {
   UpgradePrompt(this.store);
   final StoreOffers store;
-  bool _shown = false;
+  bool _onboardingAttempted = false;
   bool _checking = false;
 
-  Future<void> afterFirstValue(BuildContext context, {required bool ar}) async {
-    if (_shown || _checking) return;
+  Future<void> finishOnboarding(
+    BuildContext context, {
+    required bool ar,
+  }) async {
+    if (_onboardingAttempted) return;
+    _onboardingAttempted = true;
+    await _show(context, ar: ar);
+  }
+
+  // Wire to a user tap only when the corresponding paid feature is real.
+  Future<void> openLockedFeature(BuildContext context, {required bool ar}) =>
+      _show(context, ar: ar);
+
+  Future<void> _show(BuildContext context, {required bool ar}) async {
+    if (_checking) return;
     _checking = true;
     UpgradeOffer? offer;
     try {
@@ -52,7 +65,6 @@ class UpgradePrompt {
       return;
     }
     if (ModalRoute.of(context)?.isCurrent != true) return;
-    _shown = true;
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,

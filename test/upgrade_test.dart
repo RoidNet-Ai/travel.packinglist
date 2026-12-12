@@ -18,7 +18,7 @@ class TestOffers implements StoreOffers {
 
 void main() {
   for (final available in [false, true]) {
-    testWidgets('optional offer after value only; available=$available', (
+    testWidgets('optional final onboarding offer; available=$available', (
       tester,
     ) async {
       final offers = TestOffers(
@@ -37,7 +37,7 @@ void main() {
           home: Builder(
             builder: (context) => Scaffold(
               body: TextButton(
-                onPressed: () => prompt.afterFirstValue(context, ar: false),
+                onPressed: () => prompt.finishOnboarding(context, ar: false),
                 child: const Text('Check item'),
               ),
             ),

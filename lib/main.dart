@@ -80,7 +80,7 @@ class _PackingHomeState extends State<PackingHome> {
   Trip? selected;
   int adults = 1, kids = 0;
   final conditions = <Condition>{};
-  bool back = false, byBag = true;
+  bool back = false, byBag = true, finishing = false;
 
   @override
   Widget build(BuildContext context) {
@@ -244,9 +244,15 @@ class _PackingHomeState extends State<PackingHome> {
     ],
     txt('Make my list', 'جهّز قائمتي'),
     () async {
+      if (finishing) return;
+      finishing = true;
+      final first = model.trip == null;
       await model.start(selected!, adults, kids, conditions);
+      if (!mounted) return;
+      if (first) await upgrade.finishOnboarding(context, ar: widget.ar);
       if (mounted) {
         setState(() {
+          finishing = false;
           stage = 3;
           back = false;
           byBag = true;
@@ -356,12 +362,6 @@ class _PackingHomeState extends State<PackingHome> {
                             : checks.remove(item.id),
                       );
                       await model.save();
-                      if (mounted &&
-                          value == true &&
-                          !back &&
-                          checks.length == 1) {
-                        await upgrade.afterFirstValue(context, ar: widget.ar);
-                      }
                     },
                   ),
               ],
