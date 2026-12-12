@@ -939,7 +939,13 @@ class _PackingHomeState extends State<PackingHome> {
               )
             : null,
       ),
-      subtitle: Text(byBag ? personName(item.person) : bagName(item.entry.$1)),
+      // With one traveller every row would say "البالغ ١" - a label that
+      // repeats the only person there is. Keep the row to what differs.
+      subtitle: byBag
+          ? (model.adults + model.kids > 1
+                ? Text(personName(item.person))
+                : null)
+          : Text(bagName(item.entry.$1)),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1210,8 +1216,11 @@ class _PackingHomeState extends State<PackingHome> {
   String personName(int? person) {
     if (person == null) return txt('Shared', 'مشترك');
     if (person < model.adults) {
+      if (model.adults == 1) return txt('Adult', 'البالغ');
       return txt('Adult ${person + 1}', 'البالغ ${number(person + 1)}');
     }
+    final travellers = model.adults + model.kids;
+    if (travellers == model.adults + 1) return txt('Child', 'الطفل');
     return txt(
       'Child ${person - model.adults + 1}',
       'الطفل ${number(person - model.adults + 1)}',
