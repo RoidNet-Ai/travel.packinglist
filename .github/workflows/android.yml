@@ -63,10 +63,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            adb wait-for-device
-            device=$(adb devices | awk 'NR==2{print $1}')
-            echo "device: $device"
-            flutter drive --driver=test_driver/integration_test.dart --target=integration_test/app_test.dart -d "$device"
+            flutter drive --driver=test_driver/integration_test.dart --target=integration_test/app_test.dart -d emulator-5554
       - uses: actions/upload-artifact@v4
         if: always()
         with:
