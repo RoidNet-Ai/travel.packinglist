@@ -28,6 +28,14 @@ void main() {
   });
 
   test('the app has three bags, so the more-bags line cannot appear', () {
-    expect(Bag.values.length, lessThanOrEqualTo(3));
+    expect(
+      Bag.values.length,
+      lessThanOrEqualTo(3),
+      reason:
+          'A fourth bag makes the "more bags" line in رحلاتي live for the '
+          'first time. That line is now built by arabicCount, but check the '
+          'wording on a device before shipping it, because nothing has ever '
+          'rendered it.',
+    );
   });
 }
