@@ -142,12 +142,12 @@ class _PackingHomeState extends State<PackingHome> {
             ? BackButton(onPressed: () => setState(() => stage--))
             : null,
         actions: [
-          TextButton(
+          // Same weight as the icons beside it: a text button between two
+          // icon buttons read as a label, not as a control.
+          IconButton(
+            icon: const Icon(Icons.translate),
+            tooltip: txt('Language', 'اللغة'),
             onPressed: widget.changeLanguage,
-            child: Text(
-              widget.ar ? 'اللغة' : 'عربي',
-              style: TextStyle(fontFamily: 'Almarai'),
-            ),
           ),
           if (stage == 3)
             IconButton(
