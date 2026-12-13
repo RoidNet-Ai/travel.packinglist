@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:travel_packinglist/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// In Arabic, "تم تجهيز ٥ من أصل ١٨" is a run of digits inside RTL text.
@@ -44,7 +45,7 @@ void main() {
 
   test('the percent sign stays after its number in Arabic', () {
     // Exactly how the ticket builds it: an isolate around number + sign.
-    final text = '\u2066٪\u0663\u2069 جاهزة';
+    final text = '${pctLabel(3, ar: true)} جاهزة';
     final painter = TextPainter(
       text: TextSpan(text: text, style: const TextStyle(fontSize: 16)),
       textDirection: TextDirection.rtl,

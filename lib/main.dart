@@ -47,6 +47,18 @@ ThemeData packingTheme({required bool ar, bool dark = false}) {
   );
 }
 
+/// A percent sign and its number are a bidi pair, so the pair is isolated
+/// left to right and a thin space keeps the Arabic-Indic zero clear of the
+/// sign's own dots: at small sizes a bare zero is a lone dot that reads as a
+/// printing mark rather than as a number.
+String pctLabel(int n, {required bool ar}) =>
+    ar ? '\u2066٪\u2009${arabicDigits(n)}\u2069' : '\u2066$n%\u2069';
+
+String arabicDigits(int n) => n.toString().replaceAllMapped(
+  RegExp(r'[0-9]'),
+  (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)],
+);
+
 class PackingApp extends StatefulWidget {
   const PackingApp({
     super.key,
@@ -385,12 +397,9 @@ class _PackingHomeState extends State<PackingHome> {
     await model.save();
   }
 
-  String number(int n) => widget.ar
-      ? n.toString().replaceAllMapped(
-          RegExp(r'[0-9]'),
-          (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)],
-        )
-      : '$n';
+  String pct(int n) => pctLabel(n, ar: widget.ar);
+
+  String number(int n) => widget.ar ? arabicDigits(n) : '$n';
 
   Widget ticket() {
     final total = model.items(returning: false).length;
@@ -471,9 +480,7 @@ class _PackingHomeState extends State<PackingHome> {
                 // to left: "٠٪". Isolating it left to right with the sign
                 // first puts the sign on the left of the number on screen.
                 Text(
-                  widget.ar
-                      ? '\u2066٪${number(percent)}\u2069 جاهزة'
-                      : '$percent% packed',
+                  widget.ar ? '${pct(percent)} جاهزة' : '$percent% packed',
                   style: const TextStyle(color: Colors.white),
                 ),
                 const SizedBox(height: 8),
@@ -723,7 +730,12 @@ class _PackingHomeState extends State<PackingHome> {
                       child: Directionality(
                         textDirection: TextDirection.ltr,
                         child: Text(
-                          '${number(((totals[bag]?.$1 ?? 0) == 0 ? 0 : (100 * (totals[bag]!.$2) / totals[bag]!.$1).round()))}٪',
+                          pct(
+                            ((totals[bag]?.$1 ?? 0) == 0
+                                ? 0
+                                : (100 * (totals[bag]!.$2) / totals[bag]!.$1)
+                                      .round()),
+                          ),
                           textAlign: TextAlign.end,
                         ),
                       ),
