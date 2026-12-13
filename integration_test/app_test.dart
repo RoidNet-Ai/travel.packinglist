@@ -193,11 +193,16 @@ void main() {
     // then opens a different item whose count is one, where there is no minus
     // to tap at all.
     // The name alone is not an address: a shared item appears under each
-    // traveller, so the same text can sit in two rows. The badge is what is
-    // unique here - only the row that was just saved to twelve has one - so the
-    // badge is the address and the name is the check that it is the right row.
-    final badge = find.textContaining('×');
-    expect(badge, findsOneWidget, reason: 'exactly one row carries a count');
+    // traveller, so the same text can sit in two rows. And "any badge" is not
+    // an address either: a three-night trip puts ×٣ on every per-day item. What
+    // is unique is the value just saved, so twelve is the address and the name
+    // is the check that it landed on the row this walk edited.
+    final badge = find.text('×١٢');
+    expect(
+      badge,
+      findsOneWidget,
+      reason: 'only the row saved to twelve shows twelve',
+    );
     final savedRow = find.ancestor(of: badge, matching: find.byType(ListTile));
     expect(savedRow, findsOneWidget);
     expect(
