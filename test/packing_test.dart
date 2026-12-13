@@ -189,7 +189,7 @@ void main() {
     );
     await snap('packing-templates-ar');
     await tap('رحلة إلى الشاطئ');
-    await tester.tap(find.byTooltip('إضافة واحد').last);
+    await tester.tap(find.byTooltip('أضف واحدًا').last);
     await tester.pumpAndSettle();
     await tap('التالي');
     await tap('أيام حارة');
@@ -302,7 +302,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.longPress(row);
     await tester.pumpAndSettle();
-    expect(find.text('واحد عن كل يوم'), findsOneWidget);
+    expect(find.text('واحد لكل يوم'), findsOneWidget);
+    expect(find.text('يتبع عدد ليالي الرحلة'), findsOneWidget);
     await snap('packing-quantity-ar');
     await tester.tap(find.text('إلغاء'));
     await tester.pumpAndSettle();

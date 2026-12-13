@@ -264,13 +264,13 @@ class _PackingHomeState extends State<PackingHome> {
         children: [
           IconButton(
             onPressed: n > min ? () => set(n - 1) : null,
-            tooltip: txt('Remove one', 'إنقاص واحد'),
+            tooltip: txt('Remove one', 'أنقص واحدًا'),
             icon: const Icon(Icons.remove),
           ),
           countPill(n),
           IconButton(
             onPressed: n < 8 ? () => set(n + 1) : null,
-            tooltip: txt('Add one', 'إضافة واحد'),
+            tooltip: txt('Add one', 'أضف واحدًا'),
             icon: const Icon(Icons.add),
           ),
         ],
@@ -1332,9 +1332,9 @@ class _PackingHomeState extends State<PackingHome> {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: follow,
-                title: Text(txt('One per day', 'واحد عن كل يوم')),
+                title: Text(txt('One per day', 'واحد لكل يوم')),
                 subtitle: Text(
-                  txt('Follows the trip length', 'يُحسب حسب عدد ليالي الرحلة'),
+                  txt('Follows the trip length', 'يتبع عدد ليالي الرحلة'),
                 ),
                 onChanged: (on) => update(() {
                   follow = on;

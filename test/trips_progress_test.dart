@@ -39,9 +39,7 @@ void main() {
     await tester.tap(find.text('رحلاتي'));
     await tester.pumpAndSettle();
 
-    final fill = find.byKey(
-      const ValueKey('trip-progress-fill-trip'),
-    );
+    final fill = find.byKey(const ValueKey('trip-progress-fill-trip'));
     final bars = find.byKey(const ValueKey('trip-progress-trip'));
     expect(bars, findsNothing, reason: 'the key carries the trip id');
     expect(fill, findsNothing);
@@ -71,8 +69,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the card says what is left per bag, not just how much is done',
-      (tester) async {
+  testWidgets('the card says what is left per bag, not just how much is done', (
+    tester,
+  ) async {
     final model = await buildTrip(tester);
     model.outgoing.add(model.items(returning: false).first.id);
     await model.save();
@@ -87,8 +86,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the bag count reads one of fourteen, not fourteen of one',
-      (tester) async {
+  testWidgets('the bag count reads one of fourteen, not fourteen of one', (
+    tester,
+  ) async {
     await buildTrip(tester);
     await tester.tap(find.text('رحلاتي'));
     await tester.pumpAndSettle();
