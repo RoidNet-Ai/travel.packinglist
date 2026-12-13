@@ -44,7 +44,7 @@ void main() {
 
   test('the percent sign stays after its number in Arabic', () {
     // Exactly how the ticket builds it: an isolate around number + sign.
-    final text = '\u2066\u0663٪\u2069 جاهزة';
+    final text = '\u2066٪\u0663\u2069 جاهزة';
     final painter = TextPainter(
       text: TextSpan(text: text, style: const TextStyle(fontSize: 16)),
       textDirection: TextDirection.rtl,
@@ -57,10 +57,10 @@ void main() {
       return boxes.isEmpty ? double.nan : boxes.first.left;
     }
 
-    // Arabic reads a percentage with the sign first, so the sign sits to the
-    // right of the digits, the way CLDR writes it for ar ("٪#,##0"). Without
-    // the isolate the pair fell into the English order, number then sign.
-    expect(leftOf('٪'), greaterThan(leftOf('\u0663')));
+    // On screen the sign has to sit to the LEFT of the number, so reading
+    // right to left gives "٣٪" with the number first, the way Arabic UIs
+    // write it. Without the isolate the pair landed the other way round.
+    expect(leftOf('٪'), lessThan(leftOf('\u0663')));
   });
 
   test('the English line keeps the sign after its number', () {
