@@ -1,13 +1,19 @@
+/// Waiting helpers for device walks.
+///
+/// Two traps, each one a device run to learn the hard way:
+/// - [pumpAndSettle] returns when no frame is pending, not when the action
+///   finished, so an expectation after a tap that writes through a platform
+///   channel races the navigation. Wait for the screen with [until].
+/// - A finder that must resolve to exactly one element cannot express "wait
+///   until anything matches": it throws instead of staying empty, and `.first`
+///   throws on nothing rather than returning empty. Scroll with
+///   [scrollUntilFound], which takes a plain finder.
+library;
+
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Waits for the screen a tap was supposed to reach, then returns.
-///
-/// [pumpAndSettle] returns as soon as no frame is pending, which is not the same
-/// as "the action finished": a tap that writes through a platform channel (a
-/// saved session, a stored file, a preferences write) is still in flight when no
-/// frame is scheduled, so an expectation placed straight after a settle races
-/// the navigation it is waiting for. That race passes on a fast emulator and
-/// fails on a slow one, which makes a green run mean nothing.
 ///
 /// Fails with the finder in the message, so the failure names the screen that
 /// never arrived instead of the assertion that happened to run next.
@@ -23,4 +29,24 @@ Future<void> until(
     if (finder.evaluate().isNotEmpty) return;
   }
   fail('never appeared within ${timeout.inSeconds}s: $finder');
+}
+
+/// Scrolls a list until [finder] matches something, then returns.
+///
+/// Takes a plain finder, so several rows carrying the same line and no row yet
+/// in view are both ordinary cases.
+Future<void> scrollUntilFound(
+  WidgetTester tester,
+  Finder finder, {
+  required Offset step,
+  int maxScrolls = 40,
+  Duration settle = const Duration(milliseconds: 350),
+}) async {
+  for (var i = 0; i < maxScrolls; i++) {
+    if (finder.evaluate().isNotEmpty) return;
+    await tester.drag(find.byType(Scrollable).first, step);
+    await tester.pump(settle);
+    await tester.pumpAndSettle();
+  }
+  fail('never scrolled into view: $finder');
 }
