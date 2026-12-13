@@ -128,10 +128,10 @@ class _UpgradeSheetState extends State<_UpgradeSheet> {
           FilledButton(
             onPressed: busy ? null : () => action(widget.offer.purchase),
             child: Text(
-              t(
-                'Unlock ${widget.offer.priceLabel}',
-                'افتح المزايا ${widget.offer.priceLabel}',
-              ),
+              widget.offer.priceLabel.isEmpty
+                  ? t('Unlock', 'افتح المزايا')
+                  : '${t('Unlock', 'افتح المزايا')} '
+                        '${widget.offer.priceLabel}',
             ),
           ),
           TextButton(

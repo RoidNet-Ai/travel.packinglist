@@ -12,7 +12,11 @@ import 'package:travel_packinglist/packing.dart';
 void main() {
   testWidgets('qa bag filter shot', (tester) async {
     // Render-only: the font paths below exist on this machine, not in CI.
-    if (Platform.environment['QA_SHOTS'] != '1') return;
+    if (Platform.environment['QA_SHOTS'] != '1') {
+      // A green here would be a lie: the frames are taken on the emulator step.
+      markTestSkipped('needs QA_SHOTS=1; the emulator step takes these frames');
+      return;
+    }
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -55,7 +59,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('حقيبة اليد').first);
     await tester.pumpAndSettle();
-    if (Platform.environment['QA_SHOTS'] != '1') return;
+    if (Platform.environment['QA_SHOTS'] != '1') {
+      // A green here would be a lie: the frames are taken on the emulator step.
+      markTestSkipped('needs QA_SHOTS=1; the emulator step takes these frames');
+      return;
+    }
     await tester.runAsync(() async {
       final image =
           await (key.currentContext!.findRenderObject()!

@@ -11,7 +11,11 @@ import 'package:travel_packinglist/packing.dart';
 
 void main() {
   testWidgets('qa rename shot', (tester) async {
-    if (Platform.environment['QA_SHOTS'] != '1') return;
+    if (Platform.environment['QA_SHOTS'] != '1') {
+      // A green here would be a lie: the frames are taken on the emulator step.
+      markTestSkipped('needs QA_SHOTS=1; the emulator step takes these frames');
+      return;
+    }
     // flutter_test draws shadows as solid black; this render wants the real ones.
     debugDisableShadows = false;
     addTearDown(() => debugDisableShadows = true);

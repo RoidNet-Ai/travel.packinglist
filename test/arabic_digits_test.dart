@@ -1,0 +1,136 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:travel_packinglist/main.dart';
+import 'package:travel_packinglist/packing.dart';
+
+/// Latin digits in an Arabic screen: the class of bug, not the screens it
+/// happened to appear on. Two guards, one static and one live.
+///
+/// Static: no Arabic string literal in lib/ may carry a Latin digit, and none
+/// may interpolate a value without passing it through the digit converter.
+///
+/// Live: every Arabic screen this test walks must render zero Latin digits,
+/// which catches numbers that arrive through a formatter rather than a literal.
+void main() {
+  final arabicLetter = RegExp(r'[\u0621-\u064A]');
+  final latinDigit = RegExp(r'[0-9]');
+  final converter = RegExp(r'[dD]igits\(|[nN]umber\(|pct\(|arabicDigits\(');
+  String rendered(String literal) => literal
+      .replaceAll(RegExp(r'«[^»]*»'), '')
+      .replaceAll(RegExp(r'\$\{[^}]*\}'), '')
+      .replaceAll(RegExp(r'\$[A-Za-z_][A-Za-z0-9_]*'), '');
+
+  test('no Arabic literal in lib carries a Latin digit', () {
+    final offenders = <String>[];
+    for (final file
+        in Directory('lib')
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.dart'))) {
+      final lines = file.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        final line = lines[i];
+        if (line.trimLeft().startsWith('//')) continue;
+        for (final match in RegExp(r"'([^'\\]|\\.)*'").allMatches(line)) {
+          final literal = match.group(0)!;
+          if (!arabicLetter.hasMatch(literal)) continue;
+          final isRaw = match.start > 0 && line[match.start - 1] == 'r';
+          if (line.contains('RegExp(') || isRaw) continue;
+          final bare = rendered(literal).replaceAll(RegExp(r'%[0-9]'), '');
+          if (latinDigit.hasMatch(bare)) {
+            offenders.add('${file.path}:${i + 1} $literal');
+          }
+        }
+      }
+    }
+    expect(
+      offenders,
+      isEmpty,
+      reason:
+          'Arabic text must not contain Latin digits:\n${offenders.join('\n')}',
+    );
+  });
+
+  test('no Arabic literal interpolates a raw value', () {
+    final offenders = <String>[];
+    for (final file
+        in Directory('lib')
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.dart'))) {
+      final lines = file.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        final line = lines[i];
+        if (line.trimLeft().startsWith('//')) continue;
+        for (final match in RegExp(r"'([^'\\]|\\.)*'").allMatches(line)) {
+          final literal = match.group(0)!;
+          if (!arabicLetter.hasMatch(literal) || !literal.contains(r'$')) {
+            continue;
+          }
+          if (converter.hasMatch(literal)) continue;
+          // A name the traveller typed is their own words, not a count.
+          if (rendered(literal).contains(r'$') == false &&
+              literal.contains('«')) {
+            continue;
+          }
+          offenders.add('${file.path}:${i + 1} $literal');
+        }
+      }
+    }
+    expect(
+      offenders,
+      isEmpty,
+      reason:
+          'Arabic text that shows a value must pass it through number():\n'
+          '${offenders.join('\n')}',
+    );
+  });
+
+  testWidgets('no Arabic screen renders a Latin digit', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({'arabic': true});
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await prefs.setBool('arabic', true);
+    final model = Packing(prefs);
+    await tester.pumpWidget(PackingApp(model: model));
+    await tester.pumpAndSettle();
+
+    void checkScreen(String where) {
+      final offenders = <String>[];
+      for (final widget in tester.widgetList<Text>(find.byType(Text))) {
+        final data = widget.data ?? widget.textSpan?.toPlainText() ?? '';
+        if (latinDigit.hasMatch(data)) offenders.add(data);
+      }
+      expect(
+        offenders,
+        isEmpty,
+        reason: 'Latin digits on the Arabic $where screen: $offenders',
+      );
+    }
+
+    checkScreen('home');
+    await tester.tap(find.text('رحلة إلى الشاطئ'));
+    await tester.pumpAndSettle();
+    checkScreen('trip setup');
+    await tester.tap(find.text('التالي'));
+    await tester.pumpAndSettle();
+    checkScreen('travellers');
+    await tester.tap(find.text('جهّز قائمتي'));
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    model.depart = DateTime(2027, 1, 12);
+    model.arrival = DateTime(2027, 1, 15);
+    await model.save();
+    await tester.pumpAndSettle();
+    checkScreen('pass');
+    await tester.tap(find.text('افتح قائمة الذهاب'));
+    await tester.pumpAndSettle();
+    checkScreen('checklist');
+  });
+}
