@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:integration_test/integration_test.dart';
@@ -20,11 +21,29 @@ void main() {
     await tester.pumpWidget(PackingApp(model: model));
     await tester.pumpAndSettle();
 
+    // On device the style Flutter hands the platform is what the OS draws
+    // with, so this is the status bar check that a screenshot cannot show:
+    // the CI capture is the Flutter surface only, without the system bar.
+    void expectStatusBarContrast() {
+      final region = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+        find.byType(AnnotatedRegion<SystemUiOverlayStyle>).first,
+      );
+      final bar = Theme.of(tester.element(find.byType(AppBar).first))
+          .appBarTheme
+          .backgroundColor!;
+      expect(
+        region.value.statusBarIconBrightness,
+        bar.computeLuminance() >= 0.5 ? Brightness.dark : Brightness.light,
+        reason: 'status bar icons would vanish on the app bar',
+      );
+    }
+
     Future<void> shot(String name) async {
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
       await binding.takeScreenshot(name);
     }
 
+    expectStatusBarContrast();
     await shot('01-templates');
 
     await tester.tap(find.text('رحلة إلى الشاطئ'));
@@ -50,6 +69,7 @@ void main() {
     await tester.tap(find.text('افتح قائمة الذهاب'));
     await tester.pumpAndSettle();
     await shot('05-checklist');
+    expectStatusBarContrast();
 
     // The count between the plus and the minus has to read as a value on a
     // real screen: capture it at one and at twelve.

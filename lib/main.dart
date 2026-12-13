@@ -13,6 +13,40 @@ Future<void> main() async {
   runApp(PackingApp(model: Packing(await SharedPreferences.getInstance())));
 }
 
+/// The status bar follows the surface under it. Flutter estimates the bar
+/// brightness from the AppBar colour and can draw white icons on the cream
+/// bar, so the icon brightness is pinned to the real background instead.
+SystemUiOverlayStyle packingOverlay(Color surface) {
+  final dark = surface.computeLuminance() < 0.5;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+    statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+    systemNavigationBarColor: surface,
+    systemNavigationBarIconBrightness: dark
+        ? Brightness.light
+        : Brightness.dark,
+  );
+}
+
+ThemeData packingTheme({required bool ar, bool dark = false}) {
+  final base = ThemeData(
+    colorSchemeSeed: const Color(0xFF075864),
+    fontFamily: ar ? "Almarai" : "Noto Sans",
+    fontFamilyFallback: const ["Almarai", "Noto Sans"],
+    useMaterial3: true,
+    brightness: dark ? Brightness.dark : Brightness.light,
+    scaffoldBackgroundColor: dark ? null : const Color(0xFFEAF6FC),
+  );
+  final surface = base.scaffoldBackgroundColor;
+  return base.copyWith(
+    appBarTheme: AppBarTheme(
+      backgroundColor: surface,
+      systemOverlayStyle: packingOverlay(surface),
+    ),
+  );
+}
+
 class PackingApp extends StatefulWidget {
   const PackingApp({
     super.key,
@@ -34,20 +68,8 @@ class _PackingAppState extends State<PackingApp> {
     locale: Locale(ar ? 'ar' : 'en'),
     supportedLocales: const [Locale('en'), Locale('ar')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    theme: ThemeData(
-      colorSchemeSeed: const Color(0xFF075864),
-      fontFamily: ar ? "Almarai" : "Noto Sans",
-      fontFamilyFallback: const ["Almarai", "Noto Sans"],
-      useMaterial3: true,
-      scaffoldBackgroundColor: const Color(0xFFEAF6FC),
-      appBarTheme: const AppBarTheme(backgroundColor: Color(0xFFEAF6FC)),
-    ),
-    darkTheme: ThemeData(
-      colorSchemeSeed: const Color(0xFF075864),
-      fontFamily: ar ? "Almarai" : "Noto Sans",
-      fontFamilyFallback: const ["Almarai", "Noto Sans"],
-      brightness: Brightness.dark,
-    ),
+    theme: packingTheme(ar: ar),
+    darkTheme: packingTheme(ar: ar, dark: true),
     home: PackingHome(
       model: widget.model,
       ar: ar,
