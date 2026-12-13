@@ -149,6 +149,32 @@ class Packing {
     return save();
   }
 
+  /// The same line of the template for every traveller on this trip.
+  ///
+  /// Each person carries their own row, so a quantity set on one traveller's
+  /// underwear leaves the other two at the default. The row is identified by
+  /// the part of the id after the colon, which is the template entry and not
+  /// the person, so p0:4, p1:4 and k2:4 are one line for three people.
+  /// The mode travels too: a row that follows the nights keeps following them
+  /// for everyone instead of freezing today's number on the others.
+  Future<void> setQuantityForAll(Item item, int value) {
+    if (trip == null) return Future<void>.value();
+    final suffix = item.id.split(':').last;
+    final follow = isPerDay(item);
+    for (final other in items(returning: false)) {
+      if (other.person == null || other.id.split(':').last != suffix) continue;
+      qty.remove(other.id);
+      onceOnly.remove(other.id);
+      if (follow) {
+        perDay.add(other.id);
+      } else {
+        perDay.remove(other.id);
+        qty[other.id] = value.clamp(1, 30);
+      }
+    }
+    return save();
+  }
+
   Future<void> followNights(Item item, bool on) {
     qty.remove(item.id);
     if (on) {

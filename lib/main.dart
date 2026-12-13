@@ -1217,6 +1217,9 @@ class _PackingHomeState extends State<PackingHome> {
                 case 'pin':
                   await model.togglePinned(item.id);
                   if (mounted) setState(() {});
+                case 'allQty':
+                  await model.setQuantityForAll(item, model.quantity(item));
+                  if (mounted) setState(() {});
                 case 'remove':
                   await removeItem(item);
                 case 'delete':
@@ -1231,6 +1234,18 @@ class _PackingHomeState extends State<PackingHome> {
                 value: 'rename',
                 child: Text(txt('Rename', 'إعادة تسمية')),
               ),
+              if (index == null &&
+                  item.person != null &&
+                  model.adults + model.kids > 1)
+                PopupMenuItem(
+                  value: 'allQty',
+                  child: Text(
+                    txt(
+                      'Same count for every traveller',
+                      'نفس العدد لكل المسافرين',
+                    ),
+                  ),
+                ),
               PopupMenuItem(
                 value: 'pin',
                 child: Text(
