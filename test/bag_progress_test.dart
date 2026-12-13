@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:travel_packinglist/main.dart';
+import 'package:travel_packinglist/main.dart' hide arabicDigits;
+import 'package:travel_packinglist/arabic_count.dart' show arabicDigits;
 import 'package:travel_packinglist/packing.dart';
+import 'package:travel_packinglist/templates.dart';
 
 /// A family packs one bag at a time. The list said how much of the whole trip
 /// was done; each section now says how far its own bag has got, in Arabic
@@ -36,7 +38,16 @@ void main() {
 
     // Every bag section says how far that bag has got, in Arabic numerals.
     expect(find.text('حقيبة اليد'), findsOneWidget);
-    expect(find.text('٠ من ٥'), findsOneWidget);
+    // Counted from the list, not written down: a template that gains an item
+    // must not leave this asserting yesterday's number.
+    final dayItems = model
+        .items(returning: false)
+        .where((i) => i.entry.$1 == Bag.day)
+        .length;
+    expect(
+      find.text('${arabicDigits(0)} من ${arabicDigits(dayItems)}'),
+      findsOneWidget,
+    );
     // The header still carries the trip total, which is a different number.
     expect(find.textContaining('من أصل'), findsOneWidget);
   });

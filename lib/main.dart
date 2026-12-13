@@ -218,6 +218,8 @@ class _PackingHomeState extends State<PackingHome> {
                 Icons.home_outlined,
                 Icons.groups_outlined,
                 Icons.luggage_outlined,
+                Icons.forest_outlined,
+                Icons.work_outline,
               ][i],
             ),
             title: Text(local(tripLabels[trip]!, widget.ar)),

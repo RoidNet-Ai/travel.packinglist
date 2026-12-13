@@ -1,6 +1,6 @@
 enum Bag { day, caseBag, shared }
 
-enum Trip { city, beach, winter, syria, turkey, umrah }
+enum Trip { city, beach, winter, syria, turkey, umrah, camping, work }
 
 enum Condition { rain, heat, laundry }
 
@@ -14,11 +14,16 @@ const tripLabels = {
   Trip.syria: ('Family visit in Syria', 'زيارة الأهل في سوريا'),
   Trip.turkey: ('Family visit in Turkey', 'زيارة الأهل في تركيا'),
   Trip.umrah: ('Umrah', 'العمرة'),
+  Trip.camping: ('Camping', 'تخييم'),
+  Trip.work: ('Work trip', 'رحلة عمل'),
 };
 
 typedef Entry = (Bag, String, String);
 const base = <Entry>[
   (Bag.day, 'Phone and cable', 'الهاتف وكابل الشحن'),
+  (Bag.day, 'Power bank, charged', 'بطارية متنقلة مشحونة'),
+  (Bag.day, 'Earplugs and eye mask', 'سدادات أذن وقناع عين'),
+  (Bag.caseBag, 'One spare outfit in the day bag', 'طقم احتياطي في حقيبة اليد'),
   (Bag.day, 'Glasses or contact lens case', 'النظارة أو علبة العدسات'),
   (Bag.day, 'Personal medication, if needed', 'الأدوية الشخصية عند الحاجة'),
   (Bag.day, 'ID or passport for this trip', 'الهوية أو جواز السفر بحسب الرحلة'),
@@ -40,6 +45,8 @@ const children = <Entry>[
 const common = <Entry>[
   (Bag.shared, 'Wall charger and spare cable', 'شاحن حائط وكابل احتياطي'),
   (Bag.shared, 'Bag for dirty laundry', 'كيس للملابس المتسخة'),
+  (Bag.shared, 'Small first-aid kit', 'علبة إسعافات أولية صغيرة'),
+  (Bag.shared, 'Snacks for the journey', 'وجبات خفيفة للطريق'),
   (
     Bag.shared,
     'Booking details saved offline',
@@ -125,6 +132,35 @@ const templates = <Trip, List<Entry>>{
       Bag.shared,
       'Empty tote for things coming home',
       'حقيبة قماش فارغة لأغراض العودة',
+    ),
+  ],
+  Trip.camping: [
+    (Bag.caseBag, 'Sleeping bag and mat', 'كيس نوم وفرشة'),
+    (Bag.caseBag, 'Warm layer for the night', 'طبقة دافئة لليل'),
+    (Bag.day, 'Head torch and spare batteries', 'كشاف رأس وبطاريات احتياطية'),
+    (Bag.day, 'Insect repellent', 'طارد حشرات'),
+    (
+      Bag.shared,
+      'Tent pegs, mallet and repair tape',
+      'أوتاد خيمة ومطرقة ولاصق تصليح',
+    ),
+    (
+      Bag.shared,
+      'Water container and a way to boil water',
+      'عبوة ماء ووسيلة لغلي الماء',
+    ),
+    (Bag.shared, 'Rubbish bags, packed out again', 'أكياس نفايات تُعاد معك'),
+  ],
+  Trip.work: [
+    (Bag.day, 'Laptop and its charger', 'الحاسوب وشاحنه'),
+    (Bag.day, 'Notebook and two pens', 'دفتر وقلمان'),
+    (Bag.caseBag, 'One smart outfit, packed flat', 'طقم رسمي واحد مطوي مسطحًا'),
+    (Bag.caseBag, 'Comfortable shoes for the evenings', 'حذاء مريح للمساء'),
+    (Bag.shared, 'Printed documents you may need', 'مستندات مطبوعة قد تحتاجها'),
+    (
+      Bag.shared,
+      'Adapter for the country you are visiting',
+      'محوّل مقبس لبلد الوجهة',
     ),
   ],
   Trip.umrah: [

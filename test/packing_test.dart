@@ -223,8 +223,17 @@ void main() {
     expect(find.text('افتح قائمة الذهاب'), findsOneWidget);
     expect(find.text('افتح قائمة العودة'), findsOneWidget);
     // The number and the percent sign are wrapped in an isolate so the pair
-    // cannot flip; the words around it stay in Arabic order.
-    expect(find.text('${pctLabel(3, ar: true)} جاهزة'), findsOneWidget);
+    // cannot flip; the words around it stay in Arabic order. The percentage is
+    // computed from the list rather than written down, so adding an item to the
+    // template does not quietly turn a real check into a stale number.
+    final expectedPercent =
+        (100 * model.outgoing.length / model.items(returning: false).length)
+            .round();
+    expect(expectedPercent, greaterThan(0));
+    expect(
+      find.text('${pctLabel(expectedPercent, ar: true)} جاهزة'),
+      findsOneWidget,
+    );
     await snap('packing-ticket-home-ar');
     expect(tester.takeException(), isNull);
   });
@@ -292,15 +301,30 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('افتح قائمة الذهاب'));
     await tester.pumpAndSettle();
-    for (var i = 0; i < 8 && find.text('×٣').evaluate().isEmpty; i++) {
-      await tester.drag(find.byType(ListView).last, const Offset(0, -260));
+    // Scroll until the thing is built rather than dragging a fixed distance:
+    // the list is lazy and the template's length is content, which grows. A
+    // fixed drag passes until an item is added above the target, then fails
+    // for the wrong reason.
+    Future<void> scrollTo(Finder target) async {
+      for (var i = 0; i < 24 && target.evaluate().isEmpty; i++) {
+        await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+        await tester.pumpAndSettle();
+      }
+      // The target may sit above where the last scroll left us.
+      for (var i = 0; i < 24 && target.evaluate().isEmpty; i++) {
+        await tester.drag(find.byType(ListView).last, const Offset(0, 300));
+        await tester.pumpAndSettle();
+      }
+      expect(target, findsWidgets);
+      await tester.ensureVisible(target.first);
       await tester.pumpAndSettle();
     }
-    expect(find.text('×٣'), findsWidgets, reason: 'three nights');
-    final row = find.text('ملابس داخلية وجوارب').first;
-    await tester.ensureVisible(row);
-    await tester.pumpAndSettle();
-    await tester.longPress(row);
+
+    // A three-night trip puts ×٣ on whatever the template marks per day.
+    await scrollTo(find.text('×٣'));
+    final row = find.text('ملابس داخلية وجوارب');
+    await scrollTo(row);
+    await tester.longPress(row.first);
     await tester.pumpAndSettle();
     expect(find.text('واحد لكل يوم'), findsOneWidget);
     expect(find.text('يتبع عدد ليالي الرحلة'), findsOneWidget);
