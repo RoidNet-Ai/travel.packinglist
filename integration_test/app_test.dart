@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'device_wait.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -23,7 +25,7 @@ void main() {
   /// Tap a label, and when it is not on the screen say what the screen does
   /// show. A bare "found 0 widgets" costs another dispatch to explain; the
   /// labels the tree actually built answer the question in the same run.
-  Future<void> tapLabel(WidgetTester tester, String label) async {
+  Future<void> tapLabel(WidgetTester tester, String label, {Finder? then}) async {
     final target = find.text(label);
     if (target.evaluate().isEmpty) {
       final texts = tester
@@ -34,7 +36,14 @@ void main() {
       fail('no "$label" on this screen. it shows: $texts');
     }
     await tester.tap(target.first);
-    await tester.pumpAndSettle();
+    if (then == null) {
+      await tester.pumpAndSettle();
+      return;
+    }
+    // The tap can write through a platform channel (a save, a preference, a
+    // stored trip) and a settle returns before that finishes, so wait for the
+    // screen the tap was supposed to reach and name it if it never arrives.
+    await until(tester, then);
   }
 
   testWidgets('Arabic flow on device', (tester) async {
@@ -143,7 +152,7 @@ void main() {
     expectStatusBarContrast();
     await shot('01-templates');
 
-    await tapLabel(tester, 'رحلة إلى الشاطئ');
+    await tapLabel(tester, 'رحلة إلى الشاطئ', then: find.text('الأطفال'));
     // Two counters sit on this step, adults and children. Address the one this
     // frame is about by its own label: "the last add button on screen" happens
     // to be the children one today and would silently become the adults one if
@@ -162,8 +171,8 @@ void main() {
     await tester.pumpAndSettle();
     await shot('02-travellers');
 
-    await tapLabel(tester, 'التالي');
-    await tapLabel(tester, 'أيام حارة');
+    await tapLabel(tester, 'التالي', then: find.text('أيام حارة'));
+    await tapLabel(tester, 'أيام حارة', then: find.text('جهّز قائمتي'));
     await shot('03-conditions');
 
     await tester.tap(find.text('جهّز قائمتي'));
@@ -171,10 +180,12 @@ void main() {
     model.depart = DateTime(2027, 1, 12);
     model.arrival = DateTime(2027, 1, 15);
     await model.save();
-    await tester.pumpAndSettle();
+    // The pass renders from what was just stored, so wait for the button that
+    // leaves it rather than for a settle.
+    await until(tester, find.text('افتح قائمة الذهاب'));
     await shot('04-trip-pass');
 
-    await tapLabel(tester, 'افتح قائمة الذهاب');
+    await tapLabel(tester, 'افتح قائمة الذهاب', then: find.byType(ListTile).first);
     await shot('05-checklist');
     expectStatusBarContrast();
 
@@ -198,7 +209,7 @@ void main() {
     // Save the twelve so the row behind the sheet carries the ×١٢ badge: the
     // badge is the one place a neutral sign sits beside an Arabic-Indic
     // numeral, and it has to be seen on a screen rather than reasoned about.
-    await tapLabel(tester, 'حفظ');
+    await tapLabel(tester, 'حفظ', then: find.text('×١٢'));
     await shot('05d-quantity-badge');
     // The badge is the way back into that row, and tapping it walks the
     // decrement path the frames never touched. Long-pressing "the first tile"
@@ -227,15 +238,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('أنقص واحدًا'));
     await tester.pumpAndSettle();
-    await tapLabel(tester, 'حفظ');
+    await tapLabel(tester, 'حفظ', then: find.text('العودة'));
 
-    await tapLabel(tester, 'العودة');
+    await tapLabel(tester, 'العودة', then: find.byTooltip('حول التطبيق'));
     await shot('06-return-list');
 
     await tester.tap(find.byTooltip('حول التطبيق'));
     await tester.pumpAndSettle();
     await shot('07-about');
-    await tapLabel(tester, 'إغلاق');
+    await tapLabel(tester, 'إغلاق', then: find.byType(BackButton));
 
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
@@ -243,8 +254,8 @@ void main() {
     // thing before the list is opened, so the frame shows it has moved.
     model.outgoing.add(model.items(returning: false).first.id);
     await model.save();
-    await tester.pumpAndSettle();
-    await tapLabel(tester, 'رحلاتي');
+    await until(tester, find.text('رحلاتي'));
+    await tapLabel(tester, 'رحلاتي', then: find.byTooltip('اللغة'));
     await shot('08-my-trips');
 
     // The Arabic percent fix must not have moved the English order: the same
