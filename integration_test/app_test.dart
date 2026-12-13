@@ -19,6 +19,24 @@ void main() {
   // intermittent, which is worse than constant, because it passes often enough
   // to be trusted.
 
+
+  /// Tap a label, and when it is not on the screen say what the screen does
+  /// show. A bare "found 0 widgets" costs another dispatch to explain; the
+  /// labels the tree actually built answer the question in the same run.
+  Future<void> tapLabel(WidgetTester tester, String label) async {
+    final target = find.text(label);
+    if (target.evaluate().isEmpty) {
+      final texts = tester
+          .widgetList<Text>(find.byType(Text))
+          .map((t) => t.data ?? '')
+          .where((d) => d.trim().isNotEmpty)
+          .toList();
+      fail('no "$label" on this screen. it shows: $texts');
+    }
+    await tester.tap(target.first);
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('Arabic flow on device', (tester) async {
     await binding.convertFlutterSurfaceToImage();
     final prefs = await SharedPreferences.getInstance();
@@ -125,8 +143,7 @@ void main() {
     expectStatusBarContrast();
     await shot('01-templates');
 
-    await tester.tap(find.text('رحلة إلى الشاطئ'));
-    await tester.pumpAndSettle();
+    await tapLabel(tester, 'رحلة إلى الشاطئ');
     // Two counters sit on this step, adults and children. Address the one this
     // frame is about by its own label: "the last add button on screen" happens
     // to be the children one today and would silently become the adults one if
@@ -145,10 +162,8 @@ void main() {
     await tester.pumpAndSettle();
     await shot('02-travellers');
 
-    await tester.tap(find.text('التالي'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('أيام حارة'));
-    await tester.pumpAndSettle();
+    await tapLabel(tester, 'التالي');
+    await tapLabel(tester, 'أيام حارة');
     await shot('03-conditions');
 
     await tester.tap(find.text('جهّز قائمتي'));
@@ -159,8 +174,7 @@ void main() {
     await tester.pumpAndSettle();
     await shot('04-trip-pass');
 
-    await tester.tap(find.text('افتح قائمة الذهاب'));
-    await tester.pumpAndSettle();
+    await tapLabel(tester, 'افتح قائمة الذهاب');
     await shot('05-checklist');
     expectStatusBarContrast();
 
@@ -184,8 +198,7 @@ void main() {
     // Save the twelve so the row behind the sheet carries the ×١٢ badge: the
     // badge is the one place a neutral sign sits beside an Arabic-Indic
     // numeral, and it has to be seen on a screen rather than reasoned about.
-    await tester.tap(find.text('حفظ'));
-    await tester.pumpAndSettle();
+    await tapLabel(tester, 'حفظ');
     await shot('05d-quantity-badge');
     // The badge is the way back into that row, and tapping it walks the
     // decrement path the frames never touched. Long-pressing "the first tile"
@@ -214,18 +227,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('أنقص واحدًا'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('حفظ'));
-    await tester.pumpAndSettle();
+    await tapLabel(tester, 'حفظ');
 
-    await tester.tap(find.text('العودة'));
-    await tester.pumpAndSettle();
+    await tapLabel(tester, 'العودة');
     await shot('06-return-list');
 
     await tester.tap(find.byTooltip('حول التطبيق'));
     await tester.pumpAndSettle();
     await shot('07-about');
-    await tester.tap(find.text('إغلاق'));
-    await tester.pumpAndSettle();
+    await tapLabel(tester, 'إغلاق');
 
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
@@ -234,8 +244,7 @@ void main() {
     model.outgoing.add(model.items(returning: false).first.id);
     await model.save();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('رحلاتي'));
-    await tester.pumpAndSettle();
+    await tapLabel(tester, 'رحلاتي');
     await shot('08-my-trips');
 
     // The Arabic percent fix must not have moved the English order: the same
