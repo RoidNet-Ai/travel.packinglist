@@ -8,7 +8,7 @@
 // back down to a screen. It asserts nothing about individual pages on purpose: when the root sets
 // the direction, a per-page direction test cannot fail, and a test that cannot fail is not a guard.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
