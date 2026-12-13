@@ -191,5 +191,13 @@ void main() {
     await tester.pumpAndSettle();
     check('checklist');
     checkIcons('checklist');
+
+    // One screen the first pass did not visit, reached from the checklist.
+    final about = find.byTooltip('حول التطبيق');
+    if (about.evaluate().isNotEmpty) {
+      await tester.tap(about.first);
+      await tester.pumpAndSettle();
+      checkIcons('about');
+    }
   });
 }
