@@ -67,6 +67,9 @@ jobs:
             # The Flutter captures above are surface-only, so the system status
             # bar is never in them. This one keeps the whole screen, launched
             # fresh so the bar sits over the app's own light surface.
+            # Nothing below may turn the walk red: the surface captures and the
+            # on-device assertions are the real proof, this frame is a bonus.
+            set +e
             mkdir -p screenshots-full
             adb -s emulator-5554 shell am force-stop com.roidnet.travel.packinglist || true
             # The launcher activity lives in the namespace package, not the
@@ -78,6 +81,7 @@ jobs:
             sleep 10
             adb -s emulator-5554 exec-out screencap -p > screenshots-full/00-fullscreen.png
             adb -s emulator-5554 shell dumpsys window | grep -m1 mCurrentFocus || true
+            exit 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
