@@ -40,9 +40,15 @@ void main() {
       // Material paints its own ink surface as an InkWell with no handler on
       // every card and sheet. That one is paint, not a control, so it is
       // recognised by the private _InkFeatures widget above it.
+      // Material paints its own ink surface as an InkWell with no handler,
+      // and that surface sits directly under _InkFeatures. Anything the app
+      // builds lives deeper than that, so depth is what tells them apart.
       bool isPaintSurface(InkWell w) {
         var paint = false;
+        var depth = 0;
         find.byWidget(w).evaluate().first.visitAncestorElements((a) {
+          depth++;
+          if (depth > 3) return false;
           if (a.widget.runtimeType.toString() == '_InkFeatures') {
             paint = true;
             return false;
