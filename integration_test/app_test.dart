@@ -167,6 +167,11 @@ void main() {
 
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
+    // A bar that only ever shows zero proves nothing about a bar. Pack one
+    // thing before the list is opened, so the frame shows it has moved.
+    model.outgoing.add(model.items(returning: false).first.id);
+    await model.save();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('رحلاتي'));
     await tester.pumpAndSettle();
     await shot('08-my-trips');
