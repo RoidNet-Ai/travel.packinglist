@@ -68,9 +68,11 @@ jobs:
             # bar is never in them. This one keeps the whole screen, launched
             # fresh so the bar sits over the app's own light surface.
             mkdir -p screenshots-full
-            adb -s emulator-5554 shell monkey -p com.roidnet.travel.packinglist -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
-            sleep 5
+            adb -s emulator-5554 shell am force-stop com.roidnet.travel.packinglist || true
+            adb -s emulator-5554 shell am start -W -n com.roidnet.travel.packinglist/.MainActivity || true
+            sleep 10
             adb -s emulator-5554 exec-out screencap -p > screenshots-full/00-fullscreen.png
+            adb -s emulator-5554 shell dumpsys window | grep -m1 mCurrentFocus || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
