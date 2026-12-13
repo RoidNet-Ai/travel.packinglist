@@ -73,11 +73,10 @@ jobs:
             mkdir -p screenshots-full
             adb -s emulator-5554 shell am force-stop com.roidnet.travel.packinglist || true
             # The launcher activity lives in the namespace package, not the
-            # applicationId, so ask the device for the component instead of
-            # guessing it: .MainActivity is not under com.roidnet.travel.packinglist.
-            COMPONENT=$(adb -s emulator-5554 shell cmd package resolve-activity --brief com.roidnet.travel.packinglist | tail -1 | tr -d '\r')
-            echo "component: $COMPONENT"
-            adb -s emulator-5554 shell am start -W -n "$COMPONENT" || true
+            # applicationId, so ask the device for the component. It has to be
+            # one line: this runner gives every line its own shell, so a
+            # variable set on one line is empty on the next.
+            adb -s emulator-5554 shell am start -W -n "$(adb -s emulator-5554 shell cmd package resolve-activity --brief com.roidnet.travel.packinglist | tail -1 | tr -d '\r')" || true
             sleep 10
             adb -s emulator-5554 exec-out screencap -p > screenshots-full/00-fullscreen.png
             adb -s emulator-5554 shell dumpsys window | grep -m1 mCurrentFocus || true
