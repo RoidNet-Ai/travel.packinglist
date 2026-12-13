@@ -76,4 +76,34 @@ void main() {
       'يتبع عدد ليالي الرحلة',
     );
   });
+
+  test('every tooltip a test reaches for is a label the app still has', () {
+    // The device walk taps by tooltip. When a label is reworded the app runs
+    // fine and the walk dies on "Bad state: No element", which looks like a
+    // broken build rather than a renamed string. This holds the two together.
+    // Any Arabic literal in the app counts, not only the txt() pairs: some
+    // labels are built in a conditional, which the pair pattern skips.
+    final arabicLiteral = RegExp(
+      r"'((?:[^'\\]|\\.)*[\u0600-\u06FF](?:[^'\\]|\\.)*)'",
+    );
+    final appLabels = arabicLiteral.allMatches(src).map((m) => m[1]!).toSet();
+    final tooltips = RegExp(r"find\.byTooltip\(\s*'((?:[^'\\]|\\.)*)'")
+        .allMatches(
+          [
+            File('integration_test/app_test.dart').readAsStringSync(),
+            for (final f in Directory('test').listSync())
+              if (f is File && f.path.endsWith('.dart')) f.readAsStringSync(),
+          ].join('\n'),
+        )
+        .map((m) => m[1]!)
+        .toSet();
+    expect(tooltips, isNotEmpty, reason: 'no tooltip lookups were found');
+    for (final label in tooltips) {
+      expect(
+        appLabels,
+        contains(label),
+        reason: 'no label "$label" in the app',
+      );
+    }
+  });
 }

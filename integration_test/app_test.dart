@@ -119,7 +119,7 @@ void main() {
 
     await tester.tap(find.text('رحلة إلى الشاطئ'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('إضافة واحد').last);
+    await tester.tap(find.byTooltip('أضف واحدًا').last);
     await tester.pumpAndSettle();
     await shot('02-travellers');
 
