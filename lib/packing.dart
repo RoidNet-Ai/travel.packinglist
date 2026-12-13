@@ -58,9 +58,10 @@ class Packing {
         {};
     perDay = ((map['perDay'] as List?) ?? const []).cast<String>().toSet();
     onceOnly = ((map['onceOnly'] as List?) ?? const []).cast<String>().toSet();
-    renamed =
-        ((map['renamed'] as Map?) ?? const {})
-            .map((k, v) => MapEntry(k as String, v as String));
+    renamed = ((map['renamed'] as Map?) ?? const {}).map(
+      (k, v) => MapEntry(k as String, v as String),
+    );
+    pinned = ((map['pinned'] as List?) ?? const []).cast<String>().toSet();
   }
 
   final SharedPreferences prefs;
@@ -80,6 +81,11 @@ class Packing {
   /// Template items this trip does not need. Hidden, not deleted: the template
   /// and the other trips keep them, and undo brings them straight back.
   Set<String> removed = {};
+
+  /// Items the traveller wants at the top of their bag. PackPoint's own tips
+  /// tell people to drag items into their own order; a one-tap move gets the
+  /// same result without a drag on a list that is 40 rows long.
+  Set<String> pinned = {};
 
   /// Your own name for a template item, for this trip only. The template and
   /// the other trips keep theirs, and clearing it brings the original back.
@@ -353,6 +359,7 @@ class Packing {
     perDay.clear();
     onceOnly.clear();
     renamed.clear();
+    pinned.clear();
   }
 
   /// An empty name clears the override rather than storing a blank row.
@@ -364,6 +371,11 @@ class Packing {
       renamed[id] = text;
     }
     return save();
+  }
+
+  Future<void> togglePinned(String id) async {
+    if (!pinned.remove(id)) pinned.add(id);
+    await save();
   }
 
   Future<void> save() async {
@@ -384,6 +396,7 @@ class Packing {
       'perDay': perDay.toList(),
       'onceOnly': onceOnly.toList(),
       'renamed': renamed,
+      'pinned': pinned.toList(),
       'total': items(returning: false).length,
     };
     await prefs.setString('trip', jsonEncode(map));

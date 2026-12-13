@@ -913,7 +913,16 @@ class _PackingHomeState extends State<PackingHome> {
                     ],
                   ),
                 ),
-                for (final item in group.value) row(item, checks),
+                for (final item
+                    in [...group.value]..sort((a, b) {
+                      final pa = model.pinned.contains(a.id) ? 0 : 1;
+                      final pb = model.pinned.contains(b.id) ? 0 : 1;
+                      if (pa != pb) return pa.compareTo(pb);
+                      return group.value
+                          .indexOf(a)
+                          .compareTo(group.value.indexOf(b));
+                    }))
+                  row(item, checks),
               ],
             ],
           ),
@@ -1070,6 +1079,9 @@ class _PackingHomeState extends State<PackingHome> {
                 case 'original':
                   await model.renameItem(item.id, '');
                   if (mounted) setState(() {});
+                case 'pin':
+                  await model.togglePinned(item.id);
+                  if (mounted) setState(() {});
                 case 'remove':
                   await removeItem(item);
                 case 'delete':
@@ -1083,6 +1095,14 @@ class _PackingHomeState extends State<PackingHome> {
               PopupMenuItem(
                 value: 'rename',
                 child: Text(txt('Rename', 'إعادة تسمية')),
+              ),
+              PopupMenuItem(
+                value: 'pin',
+                child: Text(
+                  model.pinned.contains(item.id)
+                      ? txt('Put it back', 'أعده إلى موضعه')
+                      : txt('Move to top', 'قدّمه إلى الأعلى'),
+                ),
               ),
               if (index == null && model.renamed.containsKey(item.id))
                 PopupMenuItem(
