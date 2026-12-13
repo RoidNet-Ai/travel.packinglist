@@ -58,6 +58,9 @@ class Packing {
         {};
     perDay = ((map['perDay'] as List?) ?? const []).cast<String>().toSet();
     onceOnly = ((map['onceOnly'] as List?) ?? const []).cast<String>().toSet();
+    renamed =
+        ((map['renamed'] as Map?) ?? const {})
+            .map((k, v) => MapEntry(k as String, v as String));
   }
 
   final SharedPreferences prefs;
@@ -77,6 +80,10 @@ class Packing {
   /// Template items this trip does not need. Hidden, not deleted: the template
   /// and the other trips keep them, and undo brings them straight back.
   Set<String> removed = {};
+
+  /// Your own name for a template item, for this trip only. The template and
+  /// the other trips keep theirs, and clearing it brings the original back.
+  Map<String, String> renamed = {};
   List<String> get carry => prefs.getStringList('carry') ?? [];
 
   /// Your own items from earlier trips, newest first, so adding one again is
@@ -345,6 +352,18 @@ class Packing {
     qty.clear();
     perDay.clear();
     onceOnly.clear();
+    renamed.clear();
+  }
+
+  /// An empty name clears the override rather than storing a blank row.
+  Future<void> renameItem(String id, String name) {
+    final text = name.trim();
+    if (text.isEmpty) {
+      renamed.remove(id);
+    } else {
+      renamed[id] = text;
+    }
+    return save();
   }
 
   Future<void> save() async {
@@ -364,6 +383,7 @@ class Packing {
       'qty': qty,
       'perDay': perDay.toList(),
       'onceOnly': onceOnly.toList(),
+      'renamed': renamed,
       'total': items(returning: false).length,
     };
     await prefs.setString('trip', jsonEncode(map));

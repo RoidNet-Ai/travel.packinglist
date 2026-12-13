@@ -323,8 +323,8 @@ void main() {
     expect(copied, contains('×٣'));
     // Every row now carries this menu, so point at the row of our own item.
     final menu = find.descendant(
-      of: find.widgetWithText(ListTile, 'شاحن الساعة'),
-      matching: find.byTooltip('تعديل الغرض'),
+      of: find.byKey(const ValueKey('note:0')),
+      matching: find.byTooltip('خيارات الغرض'),
     );
     await tester.ensureVisible(menu);
     await tester.pumpAndSettle();

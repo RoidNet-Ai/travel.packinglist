@@ -770,7 +770,7 @@ class _PackingHomeState extends State<PackingHome> {
     final needle = query.trim().toLowerCase();
     final groups = <String, List<Item>>{};
     for (final item in items) {
-      final name = widget.ar ? item.entry.$3 : item.entry.$2;
+      final name = itemName(item);
       if (hidePacked && checks.contains(item.id)) continue;
       if (needle.isNotEmpty && !name.toLowerCase().contains(needle)) continue;
       final group = byBag ? bagName(item.entry.$1) : personName(item.person);
@@ -983,8 +983,12 @@ class _PackingHomeState extends State<PackingHome> {
     );
   }
 
+  /// Your name for an item wins over the template's, for this trip only.
+  String itemName(Item item) =>
+      model.renamed[item.id] ?? (widget.ar ? item.entry.$3 : item.entry.$2);
+
   Widget row(Item item, Set<String> checks) {
-    final name = widget.ar ? item.entry.$3 : item.entry.$2;
+    final name = itemName(item);
     final done = checks.contains(item.id);
     final count = model.quantity(item);
     final custom = item.id.startsWith('note:');
@@ -1035,24 +1039,55 @@ class _PackingHomeState extends State<PackingHome> {
                 ),
               ),
             ),
-          if (index != null)
-            PopupMenuButton<String>(
-              tooltip: txt('Edit item', 'تعديل الغرض'),
-              icon: const Icon(Icons.more_vert, size: 20),
-              onSelected: (choice) => choice == 'rename'
-                  ? renameItem(index)
-                  : model.removeExtra(index).then((_) => setState(() {})),
-              itemBuilder: (context) => [
+          PopupMenuButton<String>(
+            tooltip: txt('Item options', 'خيارات الغرض'),
+            icon: const Icon(Icons.more_vert, size: 20),
+            onSelected: (choice) async {
+              switch (choice) {
+                case 'rename':
+                  if (index != null) {
+                    await renameItem(index);
+                  } else {
+                    await renameAnyItem(item);
+                  }
+                case 'original':
+                  await model.renameItem(item.id, '');
+                  if (mounted) setState(() {});
+                case 'remove':
+                  await removeItem(item);
+                case 'delete':
+                  if (index != null) {
+                    await model.removeExtra(index);
+                    if (mounted) setState(() {});
+                  }
+              }
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'rename',
+                child: Text(txt('Rename', 'إعادة تسمية')),
+              ),
+              if (index == null && model.renamed.containsKey(item.id))
                 PopupMenuItem(
-                  value: 'rename',
-                  child: Text(txt('Rename', 'إعادة تسمية')),
+                  value: 'original',
+                  child: Text(
+                    txt('Use the original name', 'استخدم الاسم الأصلي'),
+                  ),
                 ),
+              if (index == null)
+                PopupMenuItem(
+                  value: 'remove',
+                  child: Text(
+                    txt('Remove from this trip', 'أزل من هذه الرحلة'),
+                  ),
+                ),
+              if (index != null)
                 PopupMenuItem(
                   value: 'delete',
                   child: Text(txt('Delete', 'حذف')),
                 ),
-              ],
-            ),
+            ],
+          ),
         ],
       ),
       onTap: () async {
@@ -1180,6 +1215,37 @@ class _PackingHomeState extends State<PackingHome> {
     if (mounted) setState(() {});
   }
 
+  /// Renaming a template item keeps its tick, its quantity and its bag: only
+  /// the words change, and the original name is one tap away.
+  Future<void> renameAnyItem(Item item) async {
+    var typed = itemName(item);
+    final text = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(txt('Rename item', 'إعادة تسمية الغرض')),
+        content: TextField(
+          controller: TextEditingController(text: typed),
+          maxLength: 80,
+          onChanged: (v) => typed = v,
+          decoration: InputDecoration(labelText: txt('Item', 'الغرض')),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(txt('Cancel', 'إلغاء')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(typed.trim()),
+            child: Text(txt('Save', 'حفظ')),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || text == null) return;
+    await model.renameItem(item.id, text);
+    if (mounted) setState(() {});
+  }
+
   Future<void> renameItem(int index) async {
     if (index < 0 || index >= model.extras.length) return;
     var typed = model.extras[index];
@@ -1248,7 +1314,7 @@ class _PackingHomeState extends State<PackingHome> {
       final done = (back ? model.returning : model.outgoing).contains(item.id);
       final count = model.quantity(item);
       buffer.writeln(
-        '${done ? '✔' : '•'} ${widget.ar ? item.entry.$3 : item.entry.$2}'
+        '${done ? '✔' : '•'} ${itemName(item)}'
         '${count > 1 ? ' ×${number(count)}' : ''}',
       );
     }
