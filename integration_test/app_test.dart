@@ -192,16 +192,19 @@ void main() {
     // is not the same thing: after a save the list can reorder, and the walk
     // then opens a different item whose count is one, where there is no minus
     // to tap at all.
-    final savedRow = find.ancestor(
-      of: find.text(rowTitle!),
-      matching: find.byType(ListTile),
+    // The name alone is not an address: a shared item appears under each
+    // traveller, so the same text can sit in two rows. The badge is what is
+    // unique here - only the row that was just saved to twelve has one - so the
+    // badge is the address and the name is the check that it is the right row.
+    final badge = find.textContaining('×');
+    expect(badge, findsOneWidget, reason: 'exactly one row carries a count');
+    final savedRow = find.ancestor(of: badge, matching: find.byType(ListTile));
+    expect(savedRow, findsOneWidget);
+    expect(
+      find.descendant(of: savedRow, matching: find.text(rowTitle!)),
+      findsOneWidget,
+      reason: 'the counted row is the one this walk edited',
     );
-    expect(savedRow, findsOneWidget, reason: 'the saved row is still there');
-    final badge = find.descendant(
-      of: savedRow,
-      matching: find.textContaining('×'),
-    );
-    expect(badge, findsOneWidget, reason: 'the saved row shows its count');
     await tester.tap(badge);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('أنقص واحدًا'));
