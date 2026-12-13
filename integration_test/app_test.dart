@@ -11,6 +11,14 @@ import 'package:travel_packinglist/packing.dart';
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
+  // How this walk addresses things: by what they say, never by where they sit
+  // in a list. A row is opened through its own label or through the badge it
+  // just grew, because the checklist reorders after a save: the run that taught
+  // this saved twelve, then pressed "the first tile" and hit a different item
+  // whose count was one, where there is no minus to tap. That failure is
+  // intermittent, which is worse than constant, because it passes often enough
+  // to be trusted.
+
   testWidgets('Arabic flow on device', (tester) async {
     await binding.convertFlutterSurfaceToImage();
     final prefs = await SharedPreferences.getInstance();
@@ -119,7 +127,21 @@ void main() {
 
     await tester.tap(find.text('رحلة إلى الشاطئ'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('أضف واحدًا').last);
+    // Two counters sit on this step, adults and children. Address the one this
+    // frame is about by its own label: "the last add button on screen" happens
+    // to be the children one today and would silently become the adults one if
+    // the step ever listed them the other way round.
+    final childrenCounter = find.ancestor(
+      of: find.text('الأطفال'),
+      matching: find.byType(Card),
+    );
+    expect(childrenCounter, findsOneWidget);
+    await tester.tap(
+      find.descendant(
+        of: childrenCounter,
+        matching: find.byTooltip('أضف واحدًا'),
+      ),
+    );
     await tester.pumpAndSettle();
     await shot('02-travellers');
 
@@ -144,6 +166,13 @@ void main() {
 
     // The count between the plus and the minus has to read as a value on a
     // real screen: capture it at one and at twelve.
+    // Take the row's name before touching it: the count is what the next three
+    // frames are about, and the name is the only handle that survives the
+    // reorder a save causes.
+    final rowTitle =
+        (tester.widget<ListTile>(find.byType(ListTile).first).title as Text)
+            .data;
+    expect(rowTitle, isNotNull);
     await tester.longPress(find.byType(ListTile).first);
     await tester.pumpAndSettle();
     await shot('05b-quantity-one');
@@ -163,7 +192,17 @@ void main() {
     // is not the same thing: after a save the list can reorder, and the walk
     // then opens a different item whose count is one, where there is no minus
     // to tap at all.
-    await tester.tap(find.textContaining('×').first);
+    final savedRow = find.ancestor(
+      of: find.text(rowTitle!),
+      matching: find.byType(ListTile),
+    );
+    expect(savedRow, findsOneWidget, reason: 'the saved row is still there');
+    final badge = find.descendant(
+      of: savedRow,
+      matching: find.textContaining('×'),
+    );
+    expect(badge, findsOneWidget, reason: 'the saved row shows its count');
+    await tester.tap(badge);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('أنقص واحدًا'));
     await tester.pumpAndSettle();
