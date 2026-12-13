@@ -20,7 +20,12 @@ class TripSummary {
     required this.arrival,
     required this.checked,
     required this.total,
+    this.bags = const {},
   });
+
+  /// Packed and total per bag, for trips saved since this was recorded. Older
+  /// trips carry none, and the card simply shows the aggregate bar.
+  final Map<String, List<int>> bags;
 
   final String id;
   final Trip trip;
@@ -325,6 +330,12 @@ class Packing {
           arrival: DateTime.tryParse(map['arrival'] as String? ?? ''),
           checked: (map['outgoing'] as List?)?.length ?? 0,
           total: map['total'] as int? ?? 0,
+          bags: ((map['bags'] as Map?) ?? const {}).map(
+            (k, v) => MapEntry(
+              k as String,
+              (v as List).map((e) => e as int).toList(),
+            ),
+          ),
         ),
   ];
 
@@ -398,6 +409,17 @@ class Packing {
       'renamed': renamed,
       'pinned': pinned.toList(),
       'total': items(returning: false).length,
+      // Per bag, so the trips list can say what is left instead of only how
+      // much is done: [packed, total] keyed by bag name.
+      'bags': () {
+        final totals = <String, List<int>>{};
+        for (final item in items(returning: false)) {
+          final row = totals.putIfAbsent(item.entry.$1.name, () => [0, 0]);
+          row[1] += 1;
+          if (outgoing.contains(item.id)) row[0] += 1;
+        }
+        return totals;
+      }(),
     };
     await prefs.setString('trip', jsonEncode(map));
     final kept = archiveRaw.where((m) => m['id'] != id).toList()

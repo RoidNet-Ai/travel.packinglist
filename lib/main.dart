@@ -673,6 +673,47 @@ class _PackingHomeState extends State<PackingHome> {
                             );
                           },
                         ),
+                        if (t.bags.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          // What is left, not only how much is done: a person
+                          // opening this screen is choosing which bag to pack
+                          // next. Three rows is the card's limit; the trip
+                          // itself holds the rest.
+                          for (final bag in t.bags.entries.take(3))
+                            Padding(
+                              padding: const EdgeInsets.only(top: 3),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      bagName(Bag.values.byName(bag.key)),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${number(bag.value[0])} '
+                                    '${txt('of', 'من')} '
+                                    '${number(bag.value[1])}',
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          if (t.bags.length > 3)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 3),
+                              child: Text(
+                                txt(
+                                  '+${t.bags.length - 3} more bags',
+                                  '+${number(t.bags.length - 3)} حقائب أخرى',
+                                ),
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ),
+                        ],
                       ],
                     ),
                     trailing: PopupMenuButton<String>(

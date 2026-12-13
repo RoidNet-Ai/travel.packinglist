@@ -70,4 +70,20 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('the card says what is left per bag, not just how much is done',
+      (tester) async {
+    final model = await buildTrip(tester);
+    model.outgoing.add(model.items(returning: false).first.id);
+    await model.save();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('رحلاتي'));
+    await tester.pumpAndSettle();
+
+    // The bag names are on the card, with a packed-of-total for each, so the
+    // screen answers "what is left" instead of only "how far along".
+    expect(find.text('حقيبة اليد'), findsWidgets);
+    expect(find.textContaining(' من '), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
 }
