@@ -86,4 +86,27 @@ void main() {
     expect(find.textContaining(' من '), findsWidgets);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('the bag count reads one of fourteen, not fourteen of one',
+      (tester) async {
+    await buildTrip(tester);
+    await tester.tap(find.text('رحلاتي'));
+    await tester.pumpAndSettle();
+    // Only the lines that begin with a digit can be flipped by bidi; the
+    // packed label starts with Arabic and is already right to left.
+    final startsWithDigit = RegExp(r'^[\u0660-\u0669]');
+    final counts = find.byWidgetPredicate(
+      (w) => w is Text && startsWithDigit.hasMatch(w.data ?? ''),
+    );
+    expect(counts, findsWidgets);
+    for (final w in tester.widgetList<Text>(counts)) {
+      expect(
+        w.textDirection,
+        TextDirection.rtl,
+        reason:
+            'a line that starts with a digit resolves left to right and shows '
+            'the two numbers the wrong way round: ${w.data}',
+      );
+    }
+  });
 }

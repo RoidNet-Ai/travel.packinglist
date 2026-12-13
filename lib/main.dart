@@ -699,6 +699,13 @@ class _PackingHomeState extends State<PackingHome> {
                                     '${number(bag.value[0])} '
                                     '${txt('of', 'من')} '
                                     '${number(bag.value[1])}',
+                                    // The line starts with a digit, so bidi
+                                    // resolves the paragraph left to right and
+                                    // the first number lands on the wrong side:
+                                    // ١ من ١٤ reads as fourteen of one.
+                                    textDirection: widget.ar
+                                        ? TextDirection.rtl
+                                        : TextDirection.ltr,
                                     style: Theme.of(context).textTheme.bodySmall
                                         ?.copyWith(fontWeight: FontWeight.w700),
                                   ),
