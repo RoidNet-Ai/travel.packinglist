@@ -1,0 +1,10 @@
+{
+  "locales": ["en", "ar"],
+  "min_coverage": 1.0,
+  "sources": [
+    {"kind": "dart_tuples", "path": "lib/templates.dart",
+     "pattern": "\\(Bag\\.\\w+, '([^']*)', '([^']*)'\\)", "groups": {"1": "en", "2": "ar"}},
+    {"kind": "dart_tuples", "path": "lib/templates.dart",
+     "pattern": "Trip\\.\\w+: \\('([^']*)', '([^']*)'\\)", "groups": {"1": "en", "2": "ar"}}
+  ]
+}

@@ -41,6 +41,8 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock') }}
           restore-keys: |
             gradle-${{ runner.os }}-
+      - name: Locale content gate
+        run: python3 tools/l10n_content_gate.py
       - run: flutter analyze
       - run: flutter test
       - run: flutter build appbundle --release
