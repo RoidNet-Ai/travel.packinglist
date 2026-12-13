@@ -1175,6 +1175,9 @@ class _PackingHomeState extends State<PackingHome> {
   String nightsLabel() {
     final n = model.nights;
     if (!widget.ar) return n == 1 ? '1 night' : '$n nights';
+    // Zero takes the singular: a day trip has no nights, and ٠ ليالٍ reads
+    // wrong the moment a user clears their dates.
+    if (n == 0) return '${number(0)} ليلة';
     if (n == 1) return 'ليلة واحدة';
     if (n == 2) return 'ليلتان';
     return n <= 10 ? '${number(n)} ليالٍ' : '${number(n)} ليلة';
@@ -1183,6 +1186,7 @@ class _PackingHomeState extends State<PackingHome> {
   String travellersLabel() {
     final n = model.adults + model.kids;
     if (!widget.ar) return n == 1 ? '1 traveller' : '$n travellers';
+    if (n == 0) return '${number(0)} مسافر';
     if (n == 1) return 'مسافر واحد';
     if (n == 2) return 'مسافران';
     return n <= 10 ? '${number(n)} مسافرين' : '${number(n)} مسافر';
