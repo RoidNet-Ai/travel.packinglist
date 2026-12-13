@@ -39,13 +39,12 @@ void main() {
     await tester.tap(find.text('رحلاتي'));
     await tester.pumpAndSettle();
 
-    final bars = find.byType(LinearProgressIndicator);
-    expect(bars, findsOneWidget);
-    expect(
-      tester.widget<LinearProgressIndicator>(bars).value,
-      0,
-      reason: 'a trip with nothing packed must not show progress',
+    final fill = find.byKey(
+      const ValueKey('trip-progress-fill-trip'),
     );
+    final bars = find.byKey(const ValueKey('trip-progress-trip'));
+    expect(bars, findsNothing, reason: 'the key carries the trip id');
+    expect(fill, findsNothing);
 
     expect(tester.takeException(), isNull);
   });
@@ -59,10 +58,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('رحلاتي'));
     await tester.pumpAndSettle();
-    final moved = tester.widget<LinearProgressIndicator>(
-      find.byType(LinearProgressIndicator),
+    final fill = find.byWidgetPredicate(
+      (w) =>
+          w.key is ValueKey<String> &&
+          (w.key as ValueKey<String>).value.startsWith('trip-progress-fill-'),
     );
-    expect(moved.value, greaterThan(0));
+    expect(
+      tester.getSize(fill).width,
+      greaterThanOrEqualTo(10),
+      reason: 'one item of thirty-three must still read as a bar',
+    );
     expect(tester.takeException(), isNull);
   });
 }

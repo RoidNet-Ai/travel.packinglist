@@ -580,111 +580,149 @@ class _PackingHomeState extends State<PackingHome> {
 
   Widget tripsScreen() {
     final trips = model.trips;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+    // The list keeps the top and the action keeps the bottom. With one trip
+    // that used to leave two thirds of the screen blank under the button,
+    // which read as a screen that had not finished loading.
+    return Column(
       children: [
-        if (trips.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 24),
-            child: Text(
-              txt(
-                'No trips saved yet. Every trip you make stays here.',
-                'لا رحلات محفوظة بعد. كل رحلة تجهزها تبقى هنا.',
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ),
-        for (final t in trips)
-          Card(
-            margin: const EdgeInsets.only(bottom: 8),
-            child: ListTile(
-              dense: true,
-              visualDensity: const VisualDensity(vertical: -2),
-              contentPadding: const EdgeInsetsDirectional.only(
-                start: 16,
-                end: 4,
-              ),
-              title: Text(
-                t.destination.isEmpty
-                    ? local(tripLabels[t.trip]!, widget.ar)
-                    : t.destination,
-              ),
-              subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    widget.ar
-                        ? '${dateLabel(t.depart)}، ${packedLabel(t.checked, t.total)}'
-                        : '${dateLabel(t.depart)} · ${packedLabel(t.checked, t.total)}',
-                  ),
-                  const SizedBox(height: 6),
-                  // How far this trip has got, as a bar. The line above says
-                  // it in words, but a bar is what the eye reads at a glance
-                  // when you are choosing which trip to open.
-                  Container(
-                    height: 7,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(4),
-                      // A pale line under a line of text reads as a divider.
-                      // The track is dark enough and outlined, so it reads as
-                      // a bar at zero as well as when it is full.
-                      border: Border.all(
-                        color: Theme.of(context).colorScheme.outlineVariant,
-                      ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            children: [
+              if (trips.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Text(
+                    txt(
+                      'No trips saved yet. Every trip you make stays here.',
+                      'لا رحلات محفوظة بعد. كل رحلة تجهزها تبقى هنا.',
                     ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(3),
-                      child: LinearProgressIndicator(
-                        key: ValueKey('trip-progress-${t.id}'),
-                        value: t.total == 0 ? 0 : t.checked / t.total,
-                        minHeight: 5,
-                        backgroundColor: Theme.of(context)
-                            .colorScheme
-                            .outlineVariant,
-                      ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              for (final t in trips)
+                Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: ListTile(
+                    dense: true,
+                    visualDensity: const VisualDensity(vertical: -2),
+                    contentPadding: const EdgeInsetsDirectional.only(
+                      start: 16,
+                      end: 4,
                     ),
+                    title: Text(
+                      t.destination.isEmpty
+                          ? local(tripLabels[t.trip]!, widget.ar)
+                          : t.destination,
+                    ),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          widget.ar
+                              ? '${dateLabel(t.depart)}، ${packedLabel(t.checked, t.total)}'
+                              : '${dateLabel(t.depart)} · ${packedLabel(t.checked, t.total)}',
+                        ),
+                        const SizedBox(height: 6),
+                        // How far this trip has got, as a bar. The line above says
+                        // it in words, but a bar is what the eye reads at a glance
+                        // when you are choosing which trip to open.
+                        LayoutBuilder(
+                          builder: (context, box) {
+                            final fraction = t.total == 0
+                                ? 0.0
+                                : t.checked / t.total;
+                            // A three-percent fill is a sliver, and a square
+                            // sliver in a rounded track reads as a glitch. The
+                            // fill keeps a rounded end and a minimum width, so
+                            // even the first item looks like a bar that began.
+                            final width = fraction <= 0
+                                ? 0.0
+                                : (box.maxWidth * fraction).clamp(
+                                    10.0,
+                                    box.maxWidth,
+                                  );
+                            return Container(
+                              key: ValueKey('trip-progress-${t.id}'),
+                              height: 7,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(4),
+                                // A pale line under a line of text reads as a
+                                // divider. The track is dark enough and
+                                // outlined, so it reads as a bar at zero too.
+                                border: Border.all(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .outlineVariant,
+                                ),
+                              ),
+                              child: Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Container(
+                                  key: ValueKey('trip-progress-fill-${t.id}'),
+                                  width: width,
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
+                                    borderRadius: BorderRadius.circular(3),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                    trailing: PopupMenuButton<String>(
+                      tooltip: txt('Trip options', 'خيارات الرحلة'),
+                      icon: const Icon(Icons.more_vert, size: 20),
+                      onSelected: (_) => deleteTrip(t),
+                      itemBuilder: (context) => [
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: Text(txt('Delete trip', 'حذف الرحلة')),
+                        ),
+                      ],
+                    ),
+                    onTap: () async {
+                      final opened = await model.open(t.id);
+                      if (!opened || !mounted) return;
+                      setState(() {
+                        stage = 4;
+                        back = false;
+                        byBag = true;
+                      });
+                    },
                   ),
-                ],
-              ),
-              trailing: PopupMenuButton<String>(
-                tooltip: txt('Trip options', 'خيارات الرحلة'),
-                icon: const Icon(Icons.more_vert, size: 20),
-                onSelected: (_) => deleteTrip(t),
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Text(txt('Delete trip', 'حذف الرحلة')),
-                  ),
-                ],
-              ),
-              onTap: () async {
-                final opened = await model.open(t.id);
-                if (!opened || !mounted) return;
-                setState(() {
-                  stage = 4;
-                  back = false;
-                  byBag = true;
-                });
-              },
-            ),
+                ),
+            ],
           ),
-        const SizedBox(height: 8),
-        Text(
-          txt(
-            'Trips stay on this device and reopen with their ticks.',
-            'تبقى الرحلات على هذا الجهاز وتُفتح مع علاماتها.',
-          ),
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodySmall,
         ),
-        const SizedBox(height: 12),
-        OutlinedButton(
-          onPressed: () => setState(() {
-            selected = null;
-            stage = 0;
-          }),
-          child: Text(txt('Start a new trip', 'ابدأ رحلة جديدة')),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                txt(
+                  'Trips stay on this device and reopen with their ticks.',
+                  'تبقى الرحلات على هذا الجهاز وتُفتح مع علاماتها.',
+                ),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: () => setState(() {
+                  selected = null;
+                  stage = 0;
+                }),
+                child: Text(txt('Start a new trip', 'ابدأ رحلة جديدة')),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -1180,7 +1218,12 @@ class _PackingHomeState extends State<PackingHome> {
     if (n == 0) return '${number(0)} ليلة';
     if (n == 1) return 'ليلة واحدة';
     if (n == 2) return 'ليلتان';
-    return n <= 10 ? '${number(n)} ليالٍ' : '${number(n)} ليلة';
+    // One and two are the numbers themselves; the few and many forms follow
+    // the last two digits, so 103 nights takes the plural and 111 the
+    // singular.
+    final rest = n % 100;
+    if (rest >= 3 && rest <= 10) return '${number(n)} ليالٍ';
+    return '${number(n)} ليلة';
   }
 
   String travellersLabel() {
