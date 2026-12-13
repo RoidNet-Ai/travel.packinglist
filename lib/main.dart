@@ -120,6 +120,7 @@ class _PackingHomeState extends State<PackingHome> {
   final conditions = <Condition>{};
   bool back = false, byBag = true, finishing = false;
   bool searching = false, hidePacked = false;
+  Bag? bagFilter;
   String query = '';
 
   @override
@@ -410,6 +411,7 @@ class _PackingHomeState extends State<PackingHome> {
     void list(bool returning) => setState(() {
       back = returning;
       stage = 3;
+      bagFilter = null;
     });
     return ListView(
       padding: const EdgeInsets.all(20),
@@ -708,39 +710,48 @@ class _PackingHomeState extends State<PackingHome> {
             ),
             const SizedBox(height: 8),
             for (final bag in Bag.values)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
-                child: Row(
-                  children: [
-                    Expanded(child: Text(bagName(bag))),
-                    SizedBox(
-                      width: 72,
-                      child: LinearProgressIndicator(
-                        value: (totals[bag]?.$1 ?? 0) == 0
-                            ? 0
-                            : (totals[bag]!.$2) / totals[bag]!.$1,
-                        minHeight: 5,
-                        color: const Color(0xFF075864),
-                        backgroundColor: const Color(0xFFB9D9E8),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    SizedBox(
-                      width: 40,
-                      child: Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Text(
-                          pct(
-                            ((totals[bag]?.$1 ?? 0) == 0
-                                ? 0
-                                : (100 * (totals[bag]!.$2) / totals[bag]!.$1)
-                                      .round()),
-                          ),
-                          textAlign: TextAlign.end,
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => setState(() {
+                  back = false;
+                  byBag = true;
+                  bagFilter = bag;
+                  stage = 3;
+                }),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(bagName(bag))),
+                      SizedBox(
+                        width: 72,
+                        child: LinearProgressIndicator(
+                          value: (totals[bag]?.$1 ?? 0) == 0
+                              ? 0
+                              : (totals[bag]!.$2) / totals[bag]!.$1,
+                          minHeight: 5,
+                          color: const Color(0xFF075864),
+                          backgroundColor: const Color(0xFFB9D9E8),
                         ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        width: 40,
+                        child: Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Text(
+                            pct(
+                              ((totals[bag]?.$1 ?? 0) == 0
+                                  ? 0
+                                  : (100 * (totals[bag]!.$2) / totals[bag]!.$1)
+                                        .round()),
+                            ),
+                            textAlign: TextAlign.end,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
           ],
@@ -750,7 +761,11 @@ class _PackingHomeState extends State<PackingHome> {
   }
 
   Widget checklist() {
-    final items = model.items(returning: back);
+    final all = model.items(returning: back);
+    // Tapping a bag on the pass narrows the list to that bag.
+    final items = bagFilter == null
+        ? all
+        : all.where((i) => i.entry.$1 == bagFilter).toList();
     final checks = back ? model.returning : model.outgoing;
     final needle = query.trim().toLowerCase();
     final groups = <String, List<Item>>{};
@@ -775,8 +790,8 @@ class _PackingHomeState extends State<PackingHome> {
               ),
               Text(
                 txt(
-                  '${checks.length} of ${items.length} checked',
-                  'تم تجهيز ${number(checks.length)} من أصل ${number(items.length)}',
+                  '${items.where(checks.contains).length} of ${items.length} checked',
+                  'تم تجهيز ${number(items.where(checks.contains).length)} من أصل ${number(items.length)}',
                 ),
               ),
               const SizedBox(height: 10),
@@ -794,32 +809,48 @@ class _PackingHomeState extends State<PackingHome> {
                 selected: {back},
                 onSelectionChanged: (v) => setState(() => back = v.first),
               ),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    ChoiceChip(
-                      label: Text(txt('Bag', 'الحقيبة')),
-                      selected: byBag,
+              // Wrap, not a scrolling row: with the active bag chip the row
+              // ran off the edge and clipped the last chip.
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  // The active bag filter leads the row: it is the reason
+                  // the list is short, and it is how you undo it.
+                  if (bagFilter != null) ...[
+                    InputChip(
+                      label: Text(bagName(bagFilter!)),
                       visualDensity: VisualDensity.compact,
-                      onSelected: (_) => setState(() => byBag = true),
+                      onDeleted: () => setState(() => bagFilter = null),
+                      deleteButtonTooltipMessage: txt(
+                        'Show every bag',
+                        'أظهر كل الحقائب',
+                      ),
                     ),
                     const SizedBox(width: 8),
-                    ChoiceChip(
-                      label: Text(txt('Traveller', 'المسافر')),
-                      selected: !byBag,
-                      visualDensity: VisualDensity.compact,
-                      onSelected: (_) => setState(() => byBag = false),
-                    ),
-                    const SizedBox(width: 8),
-                    FilterChip(
-                      label: Text(txt('Still to pack', 'المتبقي فقط')),
-                      selected: hidePacked,
-                      visualDensity: VisualDensity.compact,
-                      onSelected: (on) => setState(() => hidePacked = on),
-                    ),
                   ],
-                ),
+                  ChoiceChip(
+                    label: Text(txt('Bag', 'الحقيبة')),
+                    selected: byBag,
+                    visualDensity: VisualDensity.compact,
+                    onSelected: (_) => setState(() => byBag = true),
+                  ),
+                  const SizedBox(width: 8),
+                  ChoiceChip(
+                    label: Text(txt('Traveller', 'المسافر')),
+                    selected: !byBag,
+                    visualDensity: VisualDensity.compact,
+                    onSelected: (_) => setState(() => byBag = false),
+                  ),
+                  const SizedBox(width: 8),
+                  FilterChip(
+                    label: Text(txt('Still to pack', 'المتبقي فقط')),
+                    selected: hidePacked,
+                    visualDensity: VisualDensity.compact,
+                    onSelected: (on) => setState(() => hidePacked = on),
+                  ),
+                ],
               ),
               if (searching) ...[
                 const SizedBox(height: 8),
