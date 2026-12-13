@@ -158,14 +158,15 @@ void main() {
     await tester.tap(find.text('حفظ'));
     await tester.pumpAndSettle();
     await shot('05d-quantity-badge');
-    // Put the row back to one, which also walks the decrement path the frames
-    // never touched before.
-    await tester.longPress(find.byType(ListTile).first);
+    // The badge is the way back into that row, and tapping it walks the
+    // decrement path the frames never touched. Long-pressing "the first tile"
+    // is not the same thing: after a save the list can reorder, and the walk
+    // then opens a different item whose count is one, where there is no minus
+    // to tap at all.
+    await tester.tap(find.textContaining('×').first);
     await tester.pumpAndSettle();
-    for (var i = 0; i < 11; i++) {
-      await tester.tap(find.byTooltip('أنقص واحدًا'));
-      await tester.pumpAndSettle();
-    }
+    await tester.tap(find.byTooltip('أنقص واحدًا'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('حفظ'));
     await tester.pumpAndSettle();
 
