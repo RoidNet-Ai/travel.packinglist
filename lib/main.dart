@@ -609,10 +609,31 @@ class _PackingHomeState extends State<PackingHome> {
                     ? local(tripLabels[t.trip]!, widget.ar)
                     : t.destination,
               ),
-              subtitle: Text(
-                widget.ar
-                    ? '${dateLabel(t.depart)}، ${packedLabel(t.checked, t.total)}'
-                    : '${dateLabel(t.depart)} · ${packedLabel(t.checked, t.total)}',
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    widget.ar
+                        ? '${dateLabel(t.depart)}، ${packedLabel(t.checked, t.total)}'
+                        : '${dateLabel(t.depart)} · ${packedLabel(t.checked, t.total)}',
+                  ),
+                  const SizedBox(height: 6),
+                  // How far this trip has got, as a bar. The line above says
+                  // it in words, but a bar is what the eye reads at a glance
+                  // when you are choosing which trip to open.
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: LinearProgressIndicator(
+                      key: ValueKey('trip-progress-${t.id}'),
+                      value: t.total == 0 ? 0 : t.checked / t.total,
+                      minHeight: 4,
+                      backgroundColor: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerHighest,
+                    ),
+                  ),
+                ],
               ),
               trailing: PopupMenuButton<String>(
                 tooltip: txt('Trip options', 'خيارات الرحلة'),
