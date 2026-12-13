@@ -2,10 +2,20 @@ name: Android
 
 on:
   workflow_dispatch:
+    inputs:
+      lane:
+        description: Which lane is running this build (keeps two pushers from queueing behind each other)
+        required: false
+        default: default
 
 # One run at a time: a second dispatch waits instead of stacking emulator jobs.
+# Two agents push to this repo with the same GitHub token, so github.actor is
+# the same for both. The lane input separates them: each dispatcher names its
+# lane, and a run only waits behind another run in its own lane. Cancel stays
+# off, because an emulator run is expensive and should finish rather than be
+# cancelled by the next dispatch.
 concurrency:
-  group: android
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.lane || github.actor }}
   cancel-in-progress: false
 
 jobs:
