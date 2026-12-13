@@ -42,12 +42,33 @@ void main() {
       });
     }
     await tester.pumpWidget(
-      RepaintBoundary(key: key, child: PackingApp(model: model)),
+      RepaintBoundary(
+        key: key,
+        child: PackingApp(model: model),
+      ),
     );
     await tester.pumpAndSettle();
 
     // Both legs carry a visible "تعديل" so the dates read as editable.
     expect(find.text('تعديل'), findsNWidgets(2));
+
+    // And the word and its calendar icon must not touch: a screenshot caught
+    // them as one mangled glyph. This keeps the gap in the mirrored RTL row.
+    final hints = find.text('تعديل');
+    final icons = find.byIcon(Icons.edit_calendar_outlined);
+    expect(icons, findsNWidgets(2));
+    for (var i = 0; i < 2; i++) {
+      final hint = tester.getRect(hints.at(i));
+      final icon = tester.getRect(icons.at(i));
+      final gap = icon.left >= hint.left
+          ? icon.left - hint.right
+          : hint.left - icon.right;
+      expect(
+        gap,
+        greaterThanOrEqualTo(6),
+        reason: 'hint and icon touch in row $i',
+      );
+    }
 
     await tester.tap(find.text('الذهاب').first);
     await tester.pumpAndSettle();

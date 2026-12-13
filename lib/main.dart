@@ -1484,14 +1484,24 @@ class _DateRow extends StatelessWidget {
                 ],
               ),
             ),
-            Text(
-              editHint,
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: fg,
-                fontWeight: FontWeight.w700,
-              ),
+            // The hint and its icon are one control, so they sit in one row
+            // with a real gap: side by side with no space they read as a
+            // single mangled glyph, in either language.
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Text(
+                  editHint,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: fg,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(Icons.edit_calendar_outlined, size: 18, color: fg),
+              ],
             ),
-            Icon(Icons.edit_calendar_outlined, size: 18, color: fg),
           ],
         ),
       ),

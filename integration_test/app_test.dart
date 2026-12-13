@@ -87,6 +87,16 @@ void main() {
     await tester.tap(find.byType(ListTile).first);
     await tester.pumpAndSettle();
     expect(find.textContaining('% packed'), findsOneWidget);
+    // The screenshot caught "Change" touching its icon at 8x. This keeps the
+    // gap honest in English, where the row lays out left to right.
+    final hint = tester.getRect(find.text('Change').first);
+    final icon = tester.getRect(
+      find.byIcon(Icons.edit_calendar_outlined).first,
+    );
+    final gap = icon.left >= hint.left
+        ? icon.left - hint.right
+        : hint.left - icon.right;
+    expect(gap, greaterThanOrEqualTo(6));
     await shot('09-trip-pass-en');
   });
 }
