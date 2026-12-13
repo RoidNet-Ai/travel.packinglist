@@ -93,7 +93,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             set -o pipefail; flutter drive --driver=test_driver/integration_test.dart --target=integration_test/app_test.dart -d emulator-5554 2>&1 | tee /tmp/walk.log
-            grep -qE "All tests passed|Some tests failed|\+[0-9]+ ?-[0-9]+" /tmp/walk.log || { echo "::error::the walk produced no test result, so it cannot be read as having run"; exit 1; }
+            grep -qE "All tests passed|Some tests failed|[0-9]+ tests? passed|\+[0-9]+ ?-[0-9]+" /tmp/walk.log || { echo "::error::the walk produced no test result, so it cannot be read as having run"; exit 1; }
             # The Flutter captures above are surface-only, so the system status
             # bar is never in them. This one keeps the whole screen, launched
             # fresh so the bar sits over the app's own light surface.
