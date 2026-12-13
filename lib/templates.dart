@@ -62,6 +62,7 @@ const templates = <Trip, List<Entry>>{
       'طبقة خفيفة للأماكن المغلقة',
     ),
     (Bag.day, 'Foldable tote for the day', 'حقيبة قماش قابلة للطي للنهار'),
+    (Bag.caseBag, 'One smarter outfit for the evening', 'طقم أنيق للمساء'),
     (
       Bag.shared,
       'Accommodation address written down',
