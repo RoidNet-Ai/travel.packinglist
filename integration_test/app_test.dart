@@ -57,8 +57,23 @@ void main() {
       final insideButton = find.byWidgetPredicate(
         (w) => w is ButtonStyleButton || w is IconButton || w is ListTile,
       );
+      // Material paints its own ink surface as an InkWell with no handler on
+      // every card and sheet. That one is paint, not a control, so it is
+      // recognised by the private _InkFeatures widget above it.
+      bool isPaintSurface(InkWell w) {
+        var paint = false;
+        find.byWidget(w).evaluate().first.visitAncestorElements((a) {
+          if (a.widget.runtimeType.toString() == '_InkFeatures') {
+            paint = true;
+            return false;
+          }
+          return true;
+        });
+        return paint;
+      }
+
       for (final w in tester.widgetList<InkWell>(find.byType(InkWell))) {
-        if (w.onTap != null) continue;
+        if (w.onTap != null || isPaintSurface(w)) continue;
         final button = find
             .ancestor(of: find.byWidget(w), matching: insideButton)
             .evaluate();
