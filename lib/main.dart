@@ -1,4 +1,7 @@
 import 'package:flutter/services.dart';
+
+import 'arabic_count.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -708,7 +711,13 @@ class _PackingHomeState extends State<PackingHome> {
                               child: Text(
                                 txt(
                                   '+${t.bags.length - 3} more bags',
-                                  '+${number(t.bags.length - 3)} حقائب أخرى',
+                                  arabicCount(
+                                    t.bags.length - 3,
+                                    one: 'وحقيبة أخرى',
+                                    two: 'وحقيبتان أخريان',
+                                    few: 'حقائب أخرى',
+                                    many: 'حقيبة أخرى',
+                                  ),
                                 ),
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
