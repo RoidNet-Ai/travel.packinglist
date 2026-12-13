@@ -1036,6 +1036,11 @@ class _PackingHomeState extends State<PackingHome> {
                           '${number(group.value.where(checks.contains).length)}'
                               ' من ${number(group.value.length)}',
                         ),
+                        // Starts with a digit, so without this the two numbers
+                        // land the wrong way round in Arabic.
+                        textDirection: widget.ar
+                            ? TextDirection.rtl
+                            : TextDirection.ltr,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
