@@ -152,7 +152,21 @@ void main() {
       await tester.pumpAndSettle();
     }
     await shot('05c-quantity-twelve');
-    await tester.tap(find.text('إلغاء'));
+    // Save the twelve so the row behind the sheet carries the ×١٢ badge: the
+    // badge is the one place a neutral sign sits beside an Arabic-Indic
+    // numeral, and it has to be seen on a screen rather than reasoned about.
+    await tester.tap(find.text('حفظ'));
+    await tester.pumpAndSettle();
+    await shot('05d-quantity-badge');
+    // Put the row back to one, which also walks the decrement path the frames
+    // never touched before.
+    await tester.longPress(find.byType(ListTile).first);
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 11; i++) {
+      await tester.tap(find.byTooltip('أنقص واحدًا'));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('حفظ'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('العودة'));
