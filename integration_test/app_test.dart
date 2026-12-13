@@ -38,8 +38,58 @@ void main() {
       );
     }
 
+    // Nothing on a screen may look like a control and do nothing. A disabled
+    // button renders dimmed and is honest; a ripple, a row or a chevron with
+    // no action behind it reads as a broken app. Every screenshot runs this.
+    void expectNoDeadControls(String where) {
+      final dead = <String>[];
+      final tapTarget = find.byWidgetPredicate(
+        (w) =>
+            (w is InkWell && w.onTap != null) ||
+            (w is GestureDetector && w.onTap != null) ||
+            (w is IconButton && w.onPressed != null) ||
+            (w is ListTile && w.onTap != null) ||
+            (w is Checkbox && w.onChanged != null) ||
+            (w is Switch && w.onChanged != null),
+      );
+      // A disabled Material button draws its own ink surface with no handler,
+      // and renders dimmed on purpose: that is honest, not dead.
+      final insideButton = find.byWidgetPredicate(
+        (w) => w is ButtonStyleButton || w is IconButton || w is ListTile,
+      );
+      for (final w in tester.widgetList<InkWell>(find.byType(InkWell))) {
+        if (w.onTap != null) continue;
+        final button = find
+            .ancestor(of: find.byWidget(w), matching: insideButton)
+            .evaluate();
+        if (button.isEmpty) dead.add('$where/InkWell');
+      }
+      for (final w in tester.widgetList<ListTile>(find.byType(ListTile))) {
+        final inside = find
+            .descendant(of: find.byWidget(w), matching: tapTarget)
+            .evaluate();
+        if (w.onTap == null && inside.isEmpty) dead.add('$where/ListTile');
+      }
+      for (final icon in tester.widgetList<Icon>(find.byType(Icon))) {
+        final data = icon.icon;
+        final chevron =
+            data == Icons.chevron_right ||
+            data == Icons.chevron_left ||
+            data == Icons.arrow_forward_ios ||
+            data == Icons.keyboard_arrow_down ||
+            data == Icons.keyboard_arrow_up;
+        if (!chevron) continue;
+        final under = find
+            .ancestor(of: find.byWidget(icon), matching: tapTarget)
+            .evaluate();
+        if (under.isEmpty) dead.add('$where/chevron');
+      }
+      expect(dead, isEmpty, reason: 'dead controls: $dead');
+    }
+
     Future<void> shot(String name) async {
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expectNoDeadControls(name);
       await binding.takeScreenshot(name);
     }
 
