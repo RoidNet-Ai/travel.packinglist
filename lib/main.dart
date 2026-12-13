@@ -890,10 +890,27 @@ class _PackingHomeState extends State<PackingHome> {
                 ),
               for (final group in groups.entries) ...[
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text(
-                    group.key,
-                    style: Theme.of(context).textTheme.titleMedium,
+                  padding: const EdgeInsets.only(top: 8, bottom: 2),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          group.key,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                      // Packing one bag at a time is how a family packs, so each
+                      // section says how far that bag has got.
+                      Text(
+                        txt(
+                          '${group.value.where(checks.contains).length} of '
+                              '${group.value.length}',
+                          '${number(group.value.where(checks.contains).length)}'
+                              ' من ${number(group.value.length)}',
+                        ),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
                   ),
                 ),
                 for (final item in group.value) row(item, checks),
