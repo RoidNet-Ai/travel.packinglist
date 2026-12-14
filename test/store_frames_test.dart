@@ -125,19 +125,16 @@ void main() {
     // ignore: avoid_print
     print('wrote store/frames/$lang/01-pass.png (${frame.length} bytes)');
 
-    // The second frame is the trip wizard, not the checklist: the checklist's
-    // header counter does not refresh when an item is checked (found while
-    // taking these frames: tapping a box adds it to the model and the line still
-    // reads "0 of 56 checked"), so a screenshot of it would show a contradiction
-    // the app does not actually have.
-    await t.tap(find.textContaining(lang == 'ar' ? 'رحلة جديدة' : 'New trip'));
+    // The checklist, which is what the app is for, now that its counter follows
+    // the boxes.
+    await t.tap(find.textContaining(lang == 'ar' ? 'قائمة الذهاب' : 'Open departure list'));
     await t.pumpAndSettle();
     final second = await t.runAsync(() => _png(t));
     expect(second!.length, greaterThan(40 * 1024),
-        reason: 'the second frame is ${second.length} bytes, which is a blank '
-            'frame rather than a screen');
-    File('${dir.path}/02-wizard.png').writeAsBytesSync(second);
+        reason: 'the checklist frame is ${second.length} bytes, which is a blank '
+            'frame rather than a list');
+    File('${dir.path}/02-list.png').writeAsBytesSync(second);
     // ignore: avoid_print
-    print('wrote store/frames/$lang/02-wizard.png (${second.length} bytes)');
+    print('wrote store/frames/$lang/02-list.png (${second.length} bytes)');
   });
 }

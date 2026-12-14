@@ -918,10 +918,14 @@ class _PackingHomeState extends State<PackingHome> {
                 local(tripLabels[model.trip]!, widget.ar),
                 style: Theme.of(context).textTheme.titleLarge,
               ),
+              // The predicate has to look at the id. `items.where(checks.contains)`
+              // passes the whole Item to a Set<String>, which is always false: the
+              // line read "0 of 56 checked" no matter how many boxes were ticked,
+              // while the boxes themselves were right because they test item.id.
               Text(
                 txt(
-                  '${items.where(checks.contains).length} of ${items.length} checked',
-                  'تم تجهيز ${number(items.where(checks.contains).length)} من أصل ${number(items.length)}',
+                  '${items.where((i) => checks.contains(i.id)).length} of ${items.length} checked',
+                  'تم تجهيز ${number(items.where((i) => checks.contains(i.id)).length)} من أصل ${number(items.length)}',
                 ),
               ),
               const SizedBox(height: 10),
@@ -1033,9 +1037,9 @@ class _PackingHomeState extends State<PackingHome> {
                       // section says how far that bag has got.
                       Text(
                         txt(
-                          '${group.value.where(checks.contains).length} of '
+                          '${group.value.where((i) => checks.contains(i.id)).length} of '
                               '${group.value.length}',
-                          '${number(group.value.where(checks.contains).length)}'
+                          '${number(group.value.where((i) => checks.contains(i.id)).length)}'
                               ' من ${number(group.value.length)}',
                         ),
                         // Starts with a digit, so without this the two numbers
