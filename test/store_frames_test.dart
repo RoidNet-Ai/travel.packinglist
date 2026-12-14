@@ -57,7 +57,11 @@ void main() {
     }
     final lang = Platform.environment['FRAME_LANG'] ?? 'en';
     await _fonts();
-    t.view.physicalSize = const Size(1170, 2532);
+    // 2613 rather than 2532 so the checklist fits whole rows between the fixed
+    // bars without a scroll: at 2532 the last row of the day bag ends 27 logical
+    // pixels under the action bar, and neither cropping nor a 7px scroll fixes
+    // that without leaving a sliver of something else at an edge.
+    t.view.physicalSize = const Size(1170, 2613);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
     // A trip in progress, not a first run: a destination, both dates, and about
@@ -129,6 +133,52 @@ void main() {
     // the boxes.
     await t.tap(find.textContaining(lang == 'ar' ? 'قائمة الذهاب' : 'Open departure list'));
     await t.pumpAndSettle();
+    // A frame must not be clipped by the fixed bars above and below the list:
+    // no line of text may be cut in half by either edge. Row heights differ per
+    // language, so try the offsets that align a row edge with a bar edge and
+    // keep the first one where nothing is cut.
+    final list = find.byType(ListView).first;
+    final scrollable = t.state<ScrollableState>(find.byType(Scrollable).first);
+    final start = scrollable.position.pixels;
+    final lines = find.byType(Text);
+    List<double> cutLines(Rect viewport) {
+      final cuts = <double>[];
+      for (var k = 0; k < lines.evaluate().length; k++) {
+        final r = t.getRect(lines.at(k));
+        if (r.top < viewport.top && r.bottom > viewport.top) {
+          cuts.add(r.top - viewport.top);
+        } else if (r.top < viewport.bottom && r.bottom > viewport.bottom) {
+          cuts.add(r.bottom - viewport.bottom);
+        }
+      }
+      return cuts;
+    }
+
+    final tiles = find.byType(ListTile);
+    final viewport = t.getRect(list);
+    final candidates = <double>{};
+    for (var k = 0; k < tiles.evaluate().length; k++) {
+      final r = t.getRect(tiles.at(k));
+      if (r.bottom > viewport.top && r.top < viewport.bottom) {
+        candidates.add(r.bottom - viewport.bottom);
+        candidates.add(r.top - viewport.top);
+      }
+    }
+    var offset = start;
+    for (final candidate in candidates) {
+      scrollable.position.jumpTo(start + candidate);
+      await t.pumpAndSettle();
+      if (cutLines(t.getRect(list)).isEmpty) {
+        offset = start + candidate;
+        // ignore: avoid_print
+        print('scroll for $lang: ${candidate.toStringAsFixed(0)}px, nothing cut');
+        break;
+      }
+    }
+    scrollable.position.jumpTo(offset);
+    await t.pumpAndSettle();
+    expect(cutLines(t.getRect(list)), isEmpty,
+        reason: 'a line of text is still cut by a fixed bar');
     final second = await t.runAsync(() => _png(t));
     expect(second!.length, greaterThan(40 * 1024),
         reason: 'the checklist frame is ${second.length} bytes, which is a blank '
