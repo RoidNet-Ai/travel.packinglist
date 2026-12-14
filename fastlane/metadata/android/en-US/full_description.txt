@@ -1,0 +1,18 @@
+Packing lists for a family trip, made before anyone starts packing.
+
+Pick the kind of trip, say how many adults and children are travelling, and answer the conditions that apply. The app builds one list, split by bag and by traveller, and you check things off as they go in.
+
+WHAT IS INSIDE
+- Eight trip templates, written for this app in English and Arabic: short city break, beach, winter trip, family visit in Syria, family visit in Turkey, Umrah, camping, work trip.
+- A list split by bag and by person, so two people packing at once do not both pack the same charger.
+- Outgoing and return lists with separate checkmarks. The return list adds a room sweep, so nothing is left behind.
+- Anything you missed is noted, and shows up on your next trip.
+- Three conditions you can switch on: rain, heat, laundry.
+- Works offline. No account, no ads, no analytics.
+
+WHAT THIS APP DOES NOT DO
+No weather feed and no destination lookup, so it never guesses what the forecast will be. It does not book anything, and it asks for nothing beyond the counts and conditions you type in.
+
+Lists and notes stay on the device.
+
+Arabic and English are both included.
