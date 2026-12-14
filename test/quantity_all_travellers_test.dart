@@ -30,8 +30,11 @@ void main() {
     await model.setQuantity(first, 5);
     await model.setQuantityForAll(first, 5);
     for (final person in [0, 1, 2]) {
-      expect(model.quantity(rowFor(model, person, 1)), 5,
-          reason: 'traveller $person kept the default');
+      expect(
+        model.quantity(rowFor(model, person, 1)),
+        5,
+        reason: 'traveller $person kept the default',
+      );
     }
   });
 
@@ -45,21 +48,27 @@ void main() {
     expect(model.quantity(rowFor(model, 0, 2)), before);
   });
 
-  test('a row that follows the nights keeps following them for everyone',
-      () async {
-    final model = await trip(2, 0);
-    model.depart = DateTime(2027, 3, 1);
-    model.arrival = DateTime(2027, 3, 6);
-    final first = rowFor(model, 0, 4);
-    expect(model.isPerDay(first), isTrue, reason: 'entry 4 is a per-day line');
-    final nights = model.nights;
-    await model.setQuantityForAll(first, 2);
-    for (final person in [0, 1]) {
-      final row = rowFor(model, person, 4);
-      expect(model.isPerDay(row), isTrue);
-      expect(model.quantity(row), nights);
-    }
-  });
+  test(
+    'a row that follows the nights keeps following them for everyone',
+    () async {
+      final model = await trip(2, 0);
+      model.depart = DateTime(2027, 3, 1);
+      model.arrival = DateTime(2027, 3, 6);
+      final first = rowFor(model, 0, 4);
+      expect(
+        model.isPerDay(first),
+        isTrue,
+        reason: 'entry 4 is a per-day line',
+      );
+      final nights = model.nights;
+      await model.setQuantityForAll(first, 2);
+      for (final person in [0, 1]) {
+        final row = rowFor(model, person, 4);
+        expect(model.isPerDay(row), isTrue);
+        expect(model.quantity(row), nights);
+      }
+    },
+  );
 
   test('a one-traveller trip is unchanged by the action', () async {
     final model = await trip(1, 0);

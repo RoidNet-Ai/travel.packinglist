@@ -50,7 +50,10 @@ void main() {
       await model.save();
     });
     await tester.pumpWidget(
-      RepaintBoundary(key: key, child: PackingApp(model: model)),
+      RepaintBoundary(
+        key: key,
+        child: PackingApp(model: model),
+      ),
     );
     await tester.pumpAndSettle();
     final open = find.text('افتح قائمة الذهاب');

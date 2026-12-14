@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'device_wait.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,11 +22,14 @@ void main() {
   // intermittent, which is worse than constant, because it passes often enough
   // to be trusted.
 
-
   /// Tap a label, and when it is not on the screen say what the screen does
   /// show. A bare "found 0 widgets" costs another dispatch to explain; the
   /// labels the tree actually built answer the question in the same run.
-  Future<void> tapLabel(WidgetTester tester, String label, {Finder? then}) async {
+  Future<void> tapLabel(
+    WidgetTester tester,
+    String label, {
+    Finder? then,
+  }) async {
     final target = find.text(label);
     if (target.evaluate().isEmpty) {
       final texts = tester
@@ -185,7 +189,11 @@ void main() {
     await until(tester, find.text('افتح قائمة الذهاب'));
     await shot('04-trip-pass');
 
-    await tapLabel(tester, 'افتح قائمة الذهاب', then: find.byType(ListTile).first);
+    await tapLabel(
+      tester,
+      'افتح قائمة الذهاب',
+      then: find.byType(ListTile).first,
+    );
     await shot('05-checklist');
     expectStatusBarContrast();
 
