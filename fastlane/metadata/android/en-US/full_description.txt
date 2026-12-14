@@ -8,7 +8,7 @@ WHAT IS INSIDE
 - Outgoing and return lists with separate checkmarks. The return list adds a room sweep, so nothing is left behind.
 - Anything you missed is noted, and shows up on your next trip.
 - Three conditions you can switch on: rain, heat, laundry.
-- Works offline. No account, no ads, no analytics.
+- Works offline. No account, no analytics.
 
 WHAT THIS APP DOES NOT DO
 No weather feed and no destination lookup, so it never guesses what the forecast will be. It does not book anything, and it asks for nothing beyond the counts and conditions you type in.
@@ -16,3 +16,5 @@ No weather feed and no destination lookup, so it never guesses what the forecast
 Lists and notes stay on the device.
 
 Arabic and English are both included.
+
+Contains ads (Google AdMob).
