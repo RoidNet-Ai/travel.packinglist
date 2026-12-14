@@ -14,6 +14,13 @@ import 'ads/ads_init.dart';
 import 'ads/banner_ad_bar.dart';
 import 'upgrade/upgrade_screen.dart';
 
+/// The policy pages the About dialog links to. One place, so the app and the
+/// store listing cannot point at two different documents.
+const policyPrivacyUrl =
+    'https://roidnet-ai.github.io/roidnet-dashboard/legal/app-privacy.html';
+const policyTermsUrl =
+    'https://roidnet-ai.github.io/roidnet-dashboard/legal/app-terms.html';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Consent and the ads SDK run beside the first frame, never in front of it.
@@ -1645,14 +1652,14 @@ class _PackingHomeState extends State<PackingHome> {
             ),
             TextButton(
               onPressed: () => launchUrl(
-                Uri.https('roidnet.com', '/links/app-privacy.html'),
+                Uri.parse(policyPrivacyUrl),
                 mode: LaunchMode.externalApplication,
               ),
               child: Text(txt('Privacy policy', 'سياسة الخصوصية')),
             ),
             TextButton(
               onPressed: () => launchUrl(
-                Uri.https('roidnet.com', '/links/app-terms.html'),
+                Uri.parse(policyTermsUrl),
                 mode: LaunchMode.externalApplication,
               ),
               child: Text(txt('Terms of use', 'شروط الاستخدام')),
