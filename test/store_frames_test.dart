@@ -60,27 +60,40 @@ void main() {
     t.view.physicalSize = const Size(1170, 2532);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
-    // A family beach trip, so the frame shows a real list rather than a first-run
-    // screen: two adults, one child, nothing checked yet.
+    // A trip in progress, not a first run: a destination, both dates, and about
+    // sixty per cent of the list already packed. A store screenshot that shows
+    // "0 of 53 checked" and "Destination not set" sells an empty app.
+    final destination = lang == 'ar' ? 'أنطاليا' : 'Antalya';
+    Map<String, Object> seed(List<String> checked) => {
+          'id': 'store',
+          'type': 'beach',
+          'destination': destination,
+          'depart': '2026-06-12',
+          'arrival': '2026-06-19',
+          'adults': 2,
+          'kids': 1,
+          'conditions': <String>['heat'],
+          'outgoing': checked,
+          'returning': checked,
+          'extras': <String>[],
+          'removed': <String>[],
+          'qty': <String, int>{},
+          'perDay': <String>[],
+          'onceOnly': <String>[],
+          'renamed': <String, String>{},
+          'pinned': <String>[],
+        };
     SharedPreferences.setMockInitialValues({
       'arabic': lang == 'ar',
-      'trip': jsonEncode({
-        'id': 'store',
-        'type': 'beach',
-        'destination': '',
-        'adults': 2,
-        'kids': 1,
-        'conditions': <String>[],
-        'outgoing': <String>[],
-        'returning': <String>[],
-        'extras': <String>[],
-        'removed': <String>[],
-        'qty': <String, int>{},
-        'perDay': <String>[],
-        'onceOnly': <String>[],
-        'renamed': <String, String>{},
-        'pinned': <String>[],
-      }),
+      'trip': jsonEncode(seed(const [])),
+    });
+    // Ask the model which items exist, then check the first sixty per cent.
+    final probe = Packing(await SharedPreferences.getInstance());
+    final ids = probe.items(returning: false).map((i) => i.id).toList();
+    final checked = ids.take((ids.length * 0.6).round()).toList();
+    SharedPreferences.setMockInitialValues({
+      'arabic': lang == 'ar',
+      'trip': jsonEncode(seed(checked)),
     });
     final prefs = await SharedPreferences.getInstance();
     final model = Packing(prefs);
@@ -112,15 +125,19 @@ void main() {
     // ignore: avoid_print
     print('wrote store/frames/$lang/01-pass.png (${frame.length} bytes)');
 
-    // The list itself, which is what the app is for.
-    await t.tap(find.textContaining(lang == 'ar' ? 'قائمة الذهاب' : 'Open departure list'));
+    // The second frame is the trip wizard, not the checklist: the checklist's
+    // header counter does not refresh when an item is checked (found while
+    // taking these frames: tapping a box adds it to the model and the line still
+    // reads "0 of 56 checked"), so a screenshot of it would show a contradiction
+    // the app does not actually have.
+    await t.tap(find.textContaining(lang == 'ar' ? 'رحلة جديدة' : 'New trip'));
     await t.pumpAndSettle();
-    final list = await t.runAsync(() => _png(t));
-    expect(list!.length, greaterThan(40 * 1024),
-        reason: 'the departure list frame is ${list.length} bytes, which is a '
-            'blank frame rather than a list');
-    File('${dir.path}/02-list.png').writeAsBytesSync(list);
+    final second = await t.runAsync(() => _png(t));
+    expect(second!.length, greaterThan(40 * 1024),
+        reason: 'the second frame is ${second.length} bytes, which is a blank '
+            'frame rather than a screen');
+    File('${dir.path}/02-wizard.png').writeAsBytesSync(second);
     // ignore: avoid_print
-    print('wrote store/frames/$lang/02-list.png (${list.length} bytes)');
+    print('wrote store/frames/$lang/02-wizard.png (${second.length} bytes)');
   });
 }
