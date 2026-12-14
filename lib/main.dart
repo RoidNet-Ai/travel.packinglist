@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'dart:async';
 
 import 'arabic_count.dart';
 
@@ -9,10 +10,16 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'packing.dart';
 import 'templates.dart';
+import 'ads/ads_init.dart';
+import 'ads/banner_ad_bar.dart';
 import 'upgrade/upgrade_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Consent and the ads SDK run beside the first frame, never in front of it.
+  // start() does not throw: a build that cannot initialise ads runs with them
+  // off instead of taking the app down.
+  unawaited(AdsInit.start());
   runApp(PackingApp(model: Packing(await SharedPreferences.getInstance())));
 }
 
@@ -137,6 +144,9 @@ class _PackingHomeState extends State<PackingHome> {
       txt('My trips', 'رحلاتي'),
     ][stage];
     return Scaffold(
+      // Collapses to nothing until an ad has loaded, so a build with ads off,
+      // unfilled or unconfigured leaves no empty box behind.
+      bottomNavigationBar: const BannerAdBar(),
       appBar: AppBar(
         title: Text(screen),
         leading: stage == 3 || stage == 5
