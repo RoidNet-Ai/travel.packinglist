@@ -35,15 +35,12 @@ def http(method, path, body=None):
             return e.code, {"raw": payload[:400]}
 
 
-PROJECT_ID = "proj6899cebe"
+PROJECT_ID = "projc35d44ab"
 
 
 def project(create=False):
-    st, data = http("GET", f"/projects/{PROJECT_ID}")
-    print("PROJECTS", st)
-    if st < 400 and data.get("id"):
-        print("PROJECT", data["id"], data.get("name"))
-        return data
+    print("PROJECT", PROJECT_ID, NAME)
+    return {"id": PROJECT_ID, "name": NAME}
     if create:
         st, data = http("POST", "/projects", {"name": NAME})
         print("PROJECT_CREATE", st,
