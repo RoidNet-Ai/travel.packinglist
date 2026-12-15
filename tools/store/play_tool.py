@@ -225,7 +225,7 @@ def products():
                 st, data = http(
                     "POST",
                     f"{BASE}/applications/{PKG}/subscriptions"
-                    "?regionsVersion.version=2025/03", body)
+                    f"?productId={pid}&regionsVersion.version=2025/03", body)
                 print("SUB_CREATE", pid, st,
                       json.dumps(data)[:300] if st >= 400 else usd)
                 if st < 400:
@@ -267,7 +267,7 @@ def products():
                 st, data = http(
                     "POST",
                     f"{BASE}/applications/{PKG}/oneTimeProducts"
-                    "?regionsVersion.version=2025/03", body)
+                    f"?productId={pid}&regionsVersion.version=2025/03", body)
                 print("OTP_CREATE", pid, st,
                       json.dumps(data)[:300] if st >= 400 else usd)
     print("RESULT done")
