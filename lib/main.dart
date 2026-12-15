@@ -12,6 +12,9 @@ import 'packing.dart';
 import 'templates.dart';
 import 'ads/ads_init.dart';
 import 'ads/banner_ad_bar.dart';
+import 'upgrade/iap_config.dart';
+import 'upgrade/pro_store.dart';
+import 'upgrade/revenuecat_offers.dart';
 import 'upgrade/upgrade_screen.dart';
 
 /// The policy pages the About dialog links to. One place, so the app and the
@@ -27,7 +30,15 @@ Future<void> main() async {
   // start() does not throw: a build that cannot initialise ads runs with them
   // off instead of taking the app down.
   unawaited(AdsInit.start());
-  runApp(PackingApp(model: Packing(await SharedPreferences.getInstance())));
+  // The store is read beside the first frame: a slow or missing store never
+  // holds the list back, and the app simply stays on the free templates.
+  unawaited(ProStore.instance.start());
+  runApp(
+    PackingApp(
+      model: Packing(await SharedPreferences.getInstance()),
+      storeOffers: const RevenueCatOffers(),
+    ),
+  );
 }
 
 /// The status bar follows the surface under it. Flutter estimates the bar
@@ -136,6 +147,16 @@ class _PackingHomeState extends State<PackingHome> {
   int adults = 1, kids = 0;
   final conditions = <Condition>{};
   bool back = false, byBag = true, finishing = false;
+
+  /// The two templates in [IapConfig.freeTemplates] stay free so the app is
+  /// useful before anyone pays; the rest are the paid tier.
+  bool tripUnlocked(int index) =>
+      index < IapConfig.freeTemplates || ProStore.instance.pro;
+
+  Future<void> openPaidTier() async {
+    await upgrade.openLockedFeature(context, ar: widget.ar);
+    if (mounted) setState(() {});
+  }
   bool searching = false, hidePacked = false;
   Bag? bagFilter;
   String query = '';
@@ -240,11 +261,19 @@ class _PackingHomeState extends State<PackingHome> {
               ][i],
             ),
             title: Text(local(tripLabels[trip]!, widget.ar)),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => setState(() {
-              selected = trip;
-              stage = 1;
-            }),
+            trailing: Icon(
+              tripUnlocked(i) ? Icons.chevron_right : Icons.lock_outline,
+            ),
+            onTap: () async {
+              if (!tripUnlocked(i)) {
+                await openPaidTier();
+                return;
+              }
+              setState(() {
+                selected = trip;
+                stage = 1;
+              });
+            },
           ),
         ),
     ],

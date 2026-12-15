@@ -1,0 +1,23 @@
+import 'pro_store.dart';
+import 'upgrade_screen.dart';
+
+/// The real store behind [StoreOffers]. It answers only with a price the
+/// store itself formatted, so a build with no store configured (or no such
+/// product) opens no sheet at all rather than a sheet with an invented price.
+class RevenueCatOffers implements StoreOffers {
+  const RevenueCatOffers();
+
+  @override
+  Future<UpgradeOffer?> find(String productId) async {
+    final store = ProStore.instance;
+    if (!store.configured) return null;
+    final price = await store.priceFor(productId);
+    if (price == null || price.trim().isEmpty) return null;
+    return UpgradeOffer(
+      productId: productId,
+      priceLabel: price,
+      purchase: () => store.buy(productId),
+      restore: () => store.restore(),
+    );
+  }
+}
