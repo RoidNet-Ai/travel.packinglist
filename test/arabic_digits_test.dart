@@ -49,8 +49,7 @@ void main() {
     expect(
       offenders,
       isEmpty,
-      reason:
-          'Latin digits only, every language:\n${offenders.join('\n')}',
+      reason: 'Latin digits only, every language:\n${offenders.join('\n')}',
     );
   });
 

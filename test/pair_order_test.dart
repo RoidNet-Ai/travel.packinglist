@@ -18,10 +18,7 @@ List<double> _lefts(String text) {
   var offset = 0;
   var inRun = false;
   for (final ch in text.characters) {
-    final isDigit =
-        '0123456789'.contains(
-          ch,
-        );
+    final isDigit = '0123456789'.contains(ch);
     if (isDigit && !inRun) {
       final boxes = painter.getBoxesForSelection(
         TextSelection(baseOffset: offset, extentOffset: offset + 1),
