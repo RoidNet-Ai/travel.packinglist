@@ -219,7 +219,7 @@ def products():
                 st, data = http(
                     "PATCH",
                     f"{BASE}/applications/{PKG}/subscriptions/{pid}"
-                    "?updateMask=listings,basePlans&regionsVersion.version={rver}",
+                    f"?updateMask=listings,basePlans&regionsVersion.version={rver}",
                     body)
                 print("SUB_PATCH", pid, st,
                       json.dumps(data)[:300] if st >= 400 else usd)
@@ -260,16 +260,17 @@ def products():
             if pid in have_otps:
                 st, data = http(
                     "PATCH",
-                    f"{BASE}/applications/{PKG}/monetization/oneTimeProducts/{pid}"
-                    "?updateMask=listings,purchaseOptions&regionsVersion.version={rver}",
+                    f"{BASE}/applications/{PKG}/oneTimeProducts/{pid}"
+                    f"?updateMask=listings,purchaseOptions&regionsVersion.version={rver}",
                     body)
                 print("OTP_PATCH", pid, st,
                       json.dumps(data)[:300] if st >= 400 else usd)
             else:
                 st, data = http(
-                    "POST",
-                    f"{BASE}/applications/{PKG}/monetization/oneTimeProducts"
-                    f"?productId={pid}", body)
+                    "PATCH",
+                    f"{BASE}/applications/{PKG}/oneTimeProducts/{pid}"
+                    f"?updateMask=listings,purchaseOptions&allowMissing=true"
+                    f"&regionsVersion.version={rver}", body)
                 print("OTP_CREATE", pid, st,
                       json.dumps(data)[:300] if st >= 400 else usd)
     print("RESULT done")
