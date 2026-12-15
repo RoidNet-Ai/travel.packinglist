@@ -79,59 +79,63 @@ if [ "$LOC" = "ar" ]; then
   L_TEMPLATE='رحلة قصيرة إلى مدينة'; L_NEXT='^التالي$'; L_MAKE='جهّز قائمتي'
   L_EDITDEST='تعديل الوجهة'; L_SAVE='^حفظ$'
   L_CASE='حقيبة السفر'; L_DAYBAG='حقيبة اليد'; L_SHARED='الحقيبة المشتركة'
+  L_RETURN='قائمة العودة'; L_NEW='رحلة جديدة'; L_SETTINGS='الإعدادات'
+  L_TRAVELLER='مسافر'
 else
   L_TEMPLATE='Short city break'; L_NEXT='^Next$'; L_MAKE='Make my list'
   L_EDITDEST='Edit destination'; L_SAVE='^Save$'
   L_CASE='Suitcase'; L_DAYBAG='Day bag'; L_SHARED='Shared bag'
+  L_RETURN='Open return list'; L_NEW='New trip'; L_SETTINGS='Settings'
+  L_TRAVELLER='Traveller'
 fi
 
-shot 01-templates; dump_ui 01
-
-# 2. Short city break, then through the travellers step to the trip pass.
-tap_text "$L_TEMPLATE" 540 900 5
-shot 02-travellers; dump_ui 02
-tap_text "$L_NEXT" 540 2232 5
-shot 03-conditions; dump_ui 03
-# The conditions step ends in "Make my list"; the button sits above the ad
-# banner, so it is found by its own text rather than tapped by guesswork.
-tap_text "$L_MAKE" 540 2232 6
-shot 04-pass-empty; dump_ui 04
-
-# 3. A real destination, typed on the device keyboard.
-tap_text "$L_EDITDEST" 300 560 4
-dump_ui 04-dialog
-adb shell input text "Istanbul" || true
+# The capture build opens on the seeded trip, so the walk starts at the pass
+# rather than at the template chooser: the chooser is a step this trip is past.
+wait_node "$L_CASE" 240
 sleep 2
-shot 05-dialog-typed
-tap_text "$L_SAVE" 800 1500 4
-shot 06-pass; dump_ui 06
+shot 01-trip; dump_ui 01
 
-# 4. Suitcase, with items ticked.
+# 1. The suitcase, with items ticked off.
 tap_text "$L_CASE" 300 1400 5
-shot 07-suitcase; dump_ui 07
-for y in 700 830 960; do tap 90 "$y" 2; done
-shot 08-suitcase-ticked
+wait_node "$L_CASE|Packed|مؤكَّد" 60 || true
+shot 02-suitcase; dump_ui 02
+for y in 700 830 960 1090; do tap 90 "$y" 2; done
+shot 03-suitcase-ticked; dump_ui 03
 
-# 5. Day bag.
+# 2. The day bag.
 adb shell input keyevent 4 || true; sleep 3
 tap_text "$L_DAYBAG" 300 1250 5
-shot 09-daybag; dump_ui 09
+shot 04-daybag; dump_ui 04
 for y in 700 830 960; do tap 90 "$y" 2; done
-shot 10-daybag-ticked
+shot 05-daybag-ticked
 
-# 6. Shared bag.
+# 3. The shared bag.
 adb shell input keyevent 4 || true; sleep 3
 tap_text "$L_SHARED" 300 1500 5
-shot 11-shared; dump_ui 11
-adb shell input keyevent 4 || true; sleep 3
+shot 06-shared; dump_ui 06
 
-# 7. Return list.
-tap_text 'Open return list' 540 1750 5
-shot 12-return; dump_ui 12
+# 4. The return list.
 adb shell input keyevent 4 || true; sleep 3
+tap_text "$L_RETURN" 540 1750 5
+shot 07-return; dump_ui 07
 
-# 8. One traveller's own list.
-tap_text 'Traveller' 600 1100 5
-shot 13-traveller; dump_ui 13
+# 5. One traveller's own list.
+adb shell input keyevent 4 || true; sleep 3
+tap_text "$L_TRAVELLER" 600 1100 5
+shot 08-traveller; dump_ui 08
+
+# 6. Changing the destination, typed on the device keyboard.
+adb shell input keyevent 4 || true; sleep 3
+tap_text "$L_EDITDEST" 300 560 4
+dump_ui 08-dialog
+shot 09-dialog; adb shell input text "Istanbul" || true
+sleep 2
+shot 10-dialog-typed
+tap_text "$L_SAVE" 800 1500 4
+shot 11-pass; dump_ui 11
+
+# 7. A new trip, which is the template chooser.
+tap_text "$L_NEW" 700 2200 5
+shot 12-templates; dump_ui 12
 
 ls -la "$out"
