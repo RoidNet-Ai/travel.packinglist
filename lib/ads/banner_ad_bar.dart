@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,6 +25,8 @@ class _BannerAdBarState extends State<BannerAdBar> {
   BannerAd? _ad;
   bool _loaded = false;
   bool _requested = false;
+  int _retries = 0;
+  Timer? _retryTimer;
 
   Future<void> _load() async {
     if (_requested || !mounted || kIsWeb) return;
@@ -50,6 +54,17 @@ class _BannerAdBarState extends State<BannerAdBar> {
               '${AdsInit.logTag}: banner ${error.code} ${error.message}',
             );
             ad.dispose();
+            if (_ad == ad) _ad = null;
+            // A transient no-fill must not kill the banner for the whole
+            // session: retry a few times, spaced out, then stay collapsed.
+            if (_retries < 4 && mounted) {
+              _retries++;
+              _retryTimer?.cancel();
+              _retryTimer = Timer(const Duration(seconds: 25), () {
+                _requested = false;
+                if (mounted && AdsInit.adsReady.value) _load();
+              });
+            }
           },
         ),
       );
@@ -65,6 +80,7 @@ class _BannerAdBarState extends State<BannerAdBar> {
 
   @override
   void dispose() {
+    _retryTimer?.cancel();
     _ad?.dispose();
     super.dispose();
   }
@@ -75,7 +91,7 @@ class _BannerAdBarState extends State<BannerAdBar> {
     // Awaited, not listened for: the device run showed the flag going true
     // while the banner sat at nothing, so the banner waits on a Future.
     AdsInit.whenReady().then((_) {
-      if (mounted) _load();
+      if (mounted && AdsInit.adsReady.value) _load();
     });
   }
 

@@ -44,6 +44,15 @@ class AdConfig {
   static String get rewardedUnitId =>
       isIos ? iosRewardedUnitId : androidRewardedUnitId;
 
+  static String get interstitialUnitId =>
+      isIos ? iosInterstitialUnitId : androidInterstitialUnitId;
+
+  static String get nativeUnitId =>
+      isIos ? iosNativeUnitId : androidNativeUnitId;
+
+  static String get appOpenUnitId =>
+      isIos ? iosAppOpenUnitId : androidAppOpenUnitId;
+
   /// Ads are non-personalised on iOS, always: no tracking permission is asked
   /// for and no advertising identifier is used, so the app needs no prompt and
   /// no tracking declaration.
@@ -70,7 +79,13 @@ class AdConfig {
       isReal(androidBannerUnitId) &&
       isReal(iosBannerUnitId) &&
       isReal(androidRewardedUnitId) &&
-      isReal(iosRewardedUnitId);
+      isReal(iosRewardedUnitId) &&
+      isReal(androidInterstitialUnitId) &&
+      isReal(iosInterstitialUnitId) &&
+      isReal(androidNativeUnitId) &&
+      isReal(iosNativeUnitId) &&
+      isReal(androidAppOpenUnitId) &&
+      isReal(iosAppOpenUnitId);
 
   static final RegExp _shape = RegExp(r'^ca-app-pub-\d{16}[~/]\d+$');
 

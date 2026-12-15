@@ -16,7 +16,7 @@ import 'package:travel_packinglist/packing.dart';
 /// which catches numbers that arrive through a formatter rather than a literal.
 void main() {
   final arabicLetter = RegExp(r'[\u0621-\u064A]');
-  final latinDigit = RegExp(r'[\u0660-\u0669]');
+  final latinDigit = RegExp(r'[\u0660-\u0669\u06F0-\u06F9]');
   final converter = RegExp(r'[dD]igits\(|[nN]umber\(|pct\(|arabicDigits\(');
   String rendered(String literal) => literal
       .replaceAll(RegExp(r'«[^»]*»'), '')
@@ -86,6 +86,48 @@ void main() {
           'Arabic text that shows a value must pass it through number():\n'
           '${offenders.join('\n')}',
     );
+  });
+
+  test('no locale number formatter can reintroduce Arabic-Indic digits', () {
+    // NumberFormat/DateFormat with an Arabic locale is exactly how Latin
+    // digits silently turn Arabic-Indic. This app formats counts itself
+    // (number()/arabicDigits) and dates through MaterialLocalizations,
+    // which the live walk below verifies. Ban the formatters outright.
+    for (final file
+        in Directory('lib')
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.dart'))) {
+      final src = file.readAsStringSync();
+      expect(
+        src.contains('NumberFormat'),
+        isFalse,
+        reason: 'NumberFormat in ${file.path} can localise digits',
+      );
+      expect(
+        src.contains('DateFormat'),
+        isFalse,
+        reason: 'DateFormat in ${file.path} can localise digits',
+      );
+    }
+  });
+
+  test('store metadata carries no Arabic-Indic digits either', () {
+    for (final dir in ['fastlane/metadata', 'docs']) {
+      for (final file
+          in Directory(dir)
+              .listSync(recursive: true)
+              .whereType<File>()
+              .where(
+                (f) => f.path.endsWith('.txt') || f.path.endsWith('.md'),
+              )) {
+        expect(
+          latinDigit.hasMatch(file.readAsStringSync()),
+          isFalse,
+          reason: 'Arabic-Indic digit in ${file.path}',
+        );
+      }
+    }
   });
 
   testWidgets('no Arabic screen renders an Arabic-Indic digit', (tester) async {
