@@ -18,7 +18,10 @@ class TravelScenePainter extends CustomPainter {
     final h = size.height;
 
     // Sun with a soft halo, top corner.
-    final sun = Offset(w * (compact ? 0.10 : 0.86), h * 0.24);
+    final sun = Offset(
+      w * (compact ? 0.10 : 0.86),
+      h * 0.24,
+    );
     canvas.drawCircle(
       sun,
       h * (compact ? 0.18 : 0.30),
