@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'arabic_count.dart';
 
@@ -34,6 +35,31 @@ Future<void> main() async {
     const captureLocale = String.fromEnvironment('CAPTURE_LOCALE', defaultValue: 'en');
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('arabic', captureLocale == 'ar');
+    // A trip, not a blank one: a frame may not say "Destination not set" over
+    // an empty pass. This is the trip the walk then packs.
+    if (prefs.getString('trip') == null) {
+      final depart = DateTime.now().add(const Duration(days: 12));
+      final arrival = depart.add(const Duration(days: 5));
+      await prefs.setString('trip', jsonEncode({
+        'id': 'capture-trip',
+        'type': 'city',
+        'destination': 'Dubai',
+        'depart': depart.toIso8601String(),
+        'arrival': arrival.toIso8601String(),
+        'adults': 2,
+        'kids': 1,
+        'conditions': <String>[],
+        'outgoing': <String>[],
+        'returning': <String>[],
+        'extras': ['Phone charger', 'Sunscreen', 'Snacks for the flight'],
+        'removed': <String>[],
+        'qty': <String, int>{},
+        'perDay': <String>[],
+        'onceOnly': <String>[],
+        'renamed': <String, String>{},
+        'pinned': <String>[],
+      }));
+    }
   }
   // Consent and the ads SDK run beside the first frame, never in front of it.
   // start() does not throw: a build that cannot initialise ads runs with them
