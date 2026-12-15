@@ -191,6 +191,7 @@ def products():
     for pid, (kind, period, usd) in PRODUCTS.items():
         conv = convert(usd)
         regional = conv.get("convertedRegionPrices", {})
+        rver = conv.get("regionPricesVersion", {}).get("version", "2025/03")
         if kind == "sub":
             base_plan = {
                 "basePlanId": "monthly" if period == "P1M" else
@@ -217,7 +218,7 @@ def products():
                 st, data = http(
                     "PATCH",
                     f"{BASE}/applications/{PKG}/subscriptions/{pid}"
-                    "?updateMask=listings,basePlans&regionsVersion.version=2025/03",
+                    "?updateMask=listings,basePlans&regionsVersion.version={rver}",
                     body)
                 print("SUB_PATCH", pid, st,
                       json.dumps(data)[:300] if st >= 400 else usd)
@@ -225,7 +226,7 @@ def products():
                 st, data = http(
                     "POST",
                     f"{BASE}/applications/{PKG}/subscriptions"
-                    f"?productId={pid}&regionsVersion.version=2025/03", body)
+                    f"?productId={pid}&regionsVersion.version={rver}", body)
                 print("SUB_CREATE", pid, st,
                       json.dumps(data)[:300] if st >= 400 else usd)
                 if st < 400:
@@ -259,15 +260,16 @@ def products():
                 st, data = http(
                     "PATCH",
                     f"{BASE}/applications/{PKG}/oneTimeProducts/{pid}"
-                    "?updateMask=listings,purchaseOptions&regionsVersion.version=2025/03",
+                    "?updateMask=listings,purchaseOptions&regionsVersion.version={rver}",
                     body)
                 print("OTP_PATCH", pid, st,
                       json.dumps(data)[:300] if st >= 400 else usd)
             else:
                 st, data = http(
-                    "POST",
-                    f"{BASE}/applications/{PKG}/oneTimeProducts"
-                    f"?productId={pid}&regionsVersion.version=2025/03", body)
+                    "PATCH",
+                    f"{BASE}/applications/{PKG}/oneTimeProducts/{pid}"
+                    f"?updateMask=listings,purchaseOptions&allowMissing=true"
+                    f"&regionsVersion.version={rver}", body)
                 print("OTP_CREATE", pid, st,
                       json.dumps(data)[:300] if st >= 400 else usd)
     print("RESULT done")
