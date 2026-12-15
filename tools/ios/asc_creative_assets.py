@@ -219,7 +219,11 @@ def main():
                 "UPLOAD_FAILED", "REJECTED", "INVALID"):
             library_by_name[a["fileName"]] = (im["id"], a.get("state"))
     uploaded = {}
+    _only=[x for x in os.environ.get('CREATIVE_LOCALES','').split(',') if x]
     for locale, lang in LOCALES.items():
+        if _only and locale not in _only:
+            say("skip", "%s: not in CREATIVE_LOCALES" % locale)
+            continue
         if locale not in locs:
             say("skip", "%s: no localization on version" % locale)
             continue
