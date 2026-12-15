@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'ad_config.dart';
 import 'ads_init.dart';
 
-/// The app's banner, at the bottom of the main screen.
+/// The app's banner. The shell places it directly ABOVE the bottom
+/// navigation bar (Scaffold.bottomNavigationBar = Column[Banner, NavBar])
+/// on every screen: never under or behind the bar, never over a button.
 ///
 /// It collapses to nothing until an ad has actually loaded, so a build with
 /// ads off, no consent, no fill or no network leaves no empty box behind. Only
@@ -81,13 +83,13 @@ class _BannerAdBarState extends State<BannerAdBar> {
   Widget build(BuildContext context) {
     final ad = _ad;
     if (!_loaded || ad == null) return const SizedBox.shrink();
-    return SafeArea(
-      top: false,
-      child: SizedBox(
-        width: ad.size.width.toDouble(),
-        height: ad.size.height.toDouble(),
-        child: AdWidget(ad: ad),
-      ),
+    // No SafeArea here: the navigation bar below owns the bottom inset,
+    // and padding inside the banner would leave a gap between the ad and
+    // the bar instead of the ad sitting directly above it.
+    return SizedBox(
+      width: ad.size.width.toDouble(),
+      height: ad.size.height.toDouble(),
+      child: AdWidget(ad: ad),
     );
   }
 }
