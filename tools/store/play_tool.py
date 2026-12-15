@@ -127,17 +127,15 @@ def money(usd):
 
 
 def regions():
-    st, data = http("GET", f"{BASE}/applications/{PKG}/pricing:convertRegionPrices"
-                    "?price.currencyCode=USD&price.units=1&price.nanos=0")
+    st, data = http("POST", f"{BASE}/applications/{PKG}/pricing:convertRegionPrices",
+                    {"price": money("1")})
     return st, data
 
 
 def convert(usd):
-    m = money(usd)
-    q = urllib.parse.urlencode({
-        "price.currencyCode": "USD", "price.units": m["units"],
-        "price.nanos": m["nanos"]})
-    st, data = http("GET", f"{BASE}/applications/{PKG}/pricing:convertRegionPrices?{q}")
+    st, data = http("POST",
+                    f"{BASE}/applications/{PKG}/pricing:convertRegionPrices",
+                    {"price": money(usd)})
     if st != 200:
         print("CONVERT_FAILED", st, json.dumps(data)[:300])
         sys.exit(1)
