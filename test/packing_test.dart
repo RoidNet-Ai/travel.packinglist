@@ -320,8 +320,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // A three-night trip puts ×٣ on whatever the template marks per day.
-    await scrollTo(find.text('×٣'));
+    // A three-night trip puts ×3 on whatever the template marks per day.
+    await scrollTo(find.text('×3'));
     final row = find.text('ملابس داخلية وجوارب');
     await scrollTo(row);
     await tester.longPress(row.first);
@@ -349,7 +349,7 @@ void main() {
     await tester.tap(find.text('انسخ القائمة'));
     await tester.pumpAndSettle();
     expect(copied, contains('شاحن الساعة'));
-    expect(copied, contains('×٣'));
+    expect(copied, contains('×3'));
     // Every row now carries this menu, so point at the row of our own item.
     final menu = find.descendant(
       of: find.byKey(const ValueKey('note:0')),
@@ -418,7 +418,7 @@ void main() {
     expect(find.text('إزمير'), findsOneWidget);
     String digits(int n) => n.toString().replaceAllMapped(
       RegExp(r'[0-9]'),
-      (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)],
+      (m) => '0123456789'[int.parse(m[0]!)],
     );
     final summaries = model.trips;
     final mecca = summaries.firstWhere((t) => t.destination == 'مكة');
@@ -465,7 +465,7 @@ void main() {
     expect(find.text('بطاقة الرحلة'), findsOneWidget);
     expect(model.destination, 'إزمير');
     expect(
-      find.text('٣ ليالٍ، ٣ مسافرين'),
+      find.text('3 ليالٍ، 3 مسافرين'),
       findsOneWidget,
       reason: 'two adults and one child, three nights',
     );
@@ -565,7 +565,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'جواز');
     await tester.pumpAndSettle();
-    expect(find.text('النتائج: ١'), findsOneWidget);
+    expect(find.text('النتائج: 1'), findsOneWidget);
     expect(find.textContaining('جواز'), findsWidgets);
     expect(find.textContaining('فرشاة'), findsNothing);
     if (capture) {

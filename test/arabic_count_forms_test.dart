@@ -37,7 +37,7 @@ void main() {
     return model;
   }
 
-  testWidgets('a trip with no nights says ٠ ليلة, not ٠ ليالٍ', (tester) async {
+  testWidgets('a trip with no nights says 0 ليلة, not 0 ليالٍ', (tester) async {
     await tripWith(tester, DateTime(2027, 1, 12), DateTime(2027, 1, 12));
     expect(find.textContaining('ليلة'), findsWidgets);
     expect(

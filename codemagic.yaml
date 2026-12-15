@@ -40,6 +40,13 @@ workflows:
         script: xcode-project use-profiles
       - name: Flutter packages
         script: flutter packages pub get
+      - name: RevenueCat iOS key (projc35d44ab when dev key is present)
+        script: |
+          if [ -n "$REVENUECAT_DEV_KEY" ]; then
+            python3 tools/store/rc_tool.py sdk-keys
+          else
+            echo "::warning::REVENUECAT_DEV_KEY not in Codemagic env; RC_IOS_KEY group value stays as-is"
+          fi
       - name: Build ipa
         script: |
           flutter build ipa --release \

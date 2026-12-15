@@ -10,7 +10,7 @@ import 'package:travel_packinglist/main.dart';
 import 'package:travel_packinglist/packing.dart';
 import 'package:travel_packinglist/templates.dart';
 
-/// One traveller means every row carries the same "البالغ ١" label. That is
+/// One traveller means every row carries the same "البالغ 1" label. That is
 /// noise on the app's main screen, so the row keeps only what differs.
 void main() {
   testWidgets('a solo trip does not label every row with the same person', (
@@ -51,7 +51,7 @@ void main() {
     await tester.tap(find.text('افتح قائمة الذهاب'));
     await tester.pumpAndSettle();
     expect(find.text('حقيبة اليد'), findsOneWidget);
-    expect(find.textContaining('البالغ ١'), findsNothing);
+    expect(find.textContaining('البالغ 1'), findsNothing);
     expect(find.textContaining('الطفل'), findsNothing);
 
     if (capture) {

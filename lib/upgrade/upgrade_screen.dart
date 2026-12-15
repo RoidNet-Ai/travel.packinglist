@@ -9,10 +9,17 @@ import 'iap_config.dart';
 abstract interface class StoreOffers {
   Future<UpgradeOffer?> find(String productId);
   Future<List<UpgradeOffer>> findAll();
+
+  /// True when a real store is wired (SDK key present). Only then does
+  /// an empty offer list deserve an unavailable + Retry sheet; a build
+  /// with no store at all stays silent.
+  bool get configured;
 }
 
 class NoStoreOffers implements StoreOffers {
   const NoStoreOffers();
+  @override
+  bool get configured => false;
   @override
   Future<UpgradeOffer?> find(String productId) async => null;
   @override
@@ -97,7 +104,9 @@ class UpgradePrompt {
       _checking = false;
     }
     if (!context.mounted || _pro) return;
-    if (offers.isEmpty && onRewardedUnlock == null) return;
+    if (offers.isEmpty && !store.configured && onRewardedUnlock == null) {
+      return;
+    }
     if (ModalRoute.of(context)?.isCurrent != true) return;
     final regular = [
       for (final offer in offers)
@@ -117,6 +126,19 @@ class UpgradePrompt {
         ar: ar,
         offers: first,
         onRewardedUnlock: onRewardedUnlock,
+        onRetry: () async {
+          final all = await store.findAll();
+          final regular = [
+            for (final o in all)
+              if (!welcomeDiscountIds.contains(o.productId)) o,
+          ];
+          return regular.isEmpty
+              ? [
+                  for (final o in all)
+                    if (welcomeDiscountIds.contains(o.productId)) o,
+                ]
+              : regular;
+        },
       ),
     );
     if (unlocked == true || !context.mounted || _pro) return;
@@ -137,10 +159,15 @@ class _UpgradeSheet extends StatefulWidget {
     required this.offers,
     this.onRewardedUnlock,
     this.welcome = false,
+    this.onRetry,
   });
   final bool ar;
   final List<UpgradeOffer> offers;
   final Future<bool> Function()? onRewardedUnlock;
+
+  /// Reloads offers when the store returned none (no Play account,
+  /// billing not ready). Prices still only ever come from the store.
+  final Future<List<UpgradeOffer>> Function()? onRetry;
 
   /// The discount sheet behind the first paywall: same plans machinery,
   /// its own title and its own keys so a walk can tell the sheets apart.
@@ -152,6 +179,7 @@ class _UpgradeSheet extends StatefulWidget {
 class _UpgradeSheetState extends State<_UpgradeSheet> {
   bool busy = false;
   bool failed = false;
+  late List<UpgradeOffer> offers = widget.offers;
   late String selected = _defaultSelection();
   String t(String en, String ar) => widget.ar ? ar : en;
 
@@ -159,15 +187,40 @@ class _UpgradeSheetState extends State<_UpgradeSheet> {
     final preferred = widget.welcome
         ? IapConfig.yearlyDiscountId
         : IapConfig.yearlyId;
-    if (widget.offers.any((o) => o.productId == preferred)) return preferred;
-    return widget.offers.isEmpty ? '' : widget.offers.first.productId;
+    if (offers.any((o) => o.productId == preferred)) return preferred;
+    return offers.isEmpty ? '' : offers.first.productId;
   }
 
   UpgradeOffer? get _offer {
-    for (final o in widget.offers) {
+    for (final o in offers) {
       if (o.productId == selected) return o;
     }
     return null;
+  }
+
+  Future<void> retry() async {
+    final reload = widget.onRetry;
+    if (reload == null) return;
+    setState(() {
+      busy = true;
+      failed = false;
+    });
+    try {
+      final fresh = await reload();
+      if (!mounted) return;
+      setState(() {
+        offers = fresh;
+        selected = _defaultSelection();
+        busy = false;
+        failed = fresh.isEmpty;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        busy = false;
+        failed = true;
+      });
+    }
   }
 
   Future<void> action(Future<bool> Function() invoke) async {
@@ -303,7 +356,38 @@ class _UpgradeSheetState extends State<_UpgradeSheet> {
               style: const TextStyle(fontSize: 17, height: 1.35),
             ),
             const SizedBox(height: 18),
-            for (final offer in widget.offers) planCard(offer),
+            for (final offer in offers) planCard(offer),
+            if (offers.isEmpty) ...[
+              Text(
+                t(
+                  'Plans are unavailable right now. Check your '
+                      'connection and try again; the free templates '
+                      'stay open.',
+                  'الخطط غير متاحة الآن. تحقق من الاتصال وحاول مجددًا؛ '
+                      'القوالب المجانية تبقى مفتوحة.',
+                ),
+                key: const ValueKey('paywall-unavailable'),
+                style: const TextStyle(fontSize: 17, height: 1.35),
+              ),
+              const SizedBox(height: 12),
+              FilledButton(
+                key: const ValueKey('paywall-retry'),
+                onPressed: busy ? null : retry,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(56),
+                  textStyle: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                child: Text(
+                  busy
+                      ? t('Loading plans...', 'جارٍ تحميل الخطط...')
+                      : t('Try again', 'حاول مجددًا'),
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
             if (_offer != null)
               FilledButton(
                 key: ValueKey('$prefix-unlock'),

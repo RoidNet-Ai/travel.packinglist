@@ -5,7 +5,7 @@ import 'package:travel_packinglist/main.dart';
 import 'package:travel_packinglist/packing.dart';
 
 /// A line whose first strong character is a digit resolves its paragraph left
-/// to right, so ١ من ١٤ can render as fourteen of one. Every Arabic line that
+/// to right, so 1 من 14 can render as fourteen of one. Every Arabic line that
 /// begins with a numeral has to carry its direction explicitly.
 void main() {
   final startsWithDigit = RegExp(r'^[\u0660-\u0669]');

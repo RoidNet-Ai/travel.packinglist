@@ -2,7 +2,7 @@
 """RevenueCat align via REST API v2: project, apps, products, entitlement,
 offerings, and store-credential push from CI secrets. Never prints secrets.
 
-Modes: state | align | credentials
+Modes: state | align | credentials | sdk-keys
 """
 import json
 import os
@@ -250,12 +250,95 @@ def credentials():
     print("RESULT done")
 
 
+def sdk_keys():
+    """Fetch projc35d44ab public SDK keys masked into $GITHUB_ENV/$CM_ENV
+    and prove the Android key sees default+welcome with 6 packages each.
+    Key values are never printed (prefix + length only). Fail-hard: a
+    build without the right project keys must not ship silently."""
+    st, data = http("GET", f"/projects/{PROJECT_ID}/apps?limit=100")
+    if st >= 400:
+        print("APPS_FAIL", st)
+        sys.exit(1)
+    by_type = {}
+    for a in data.get("items", []):
+        det = a.get("play_store") or a.get("app_store") or {}
+        ident = det.get("package_name") or det.get("bundle_id")
+        if a.get("type") in ("play_store", "app_store") and ident == PKG:
+            by_type.setdefault(a["type"], []).append(a["id"])
+    plan = [("RC_ANDROID_KEY", "play_store", "goog_"),
+            ("RC_IOS_KEY", "app_store", "appl_")]
+    env_paths = [p for p in (os.environ.get("GITHUB_ENV", ""),
+                             os.environ.get("CM_ENV", "")) if p]
+    android_key = None
+    for env_name, app_type, prefix in plan:
+        ids = by_type.get(app_type, [])
+        if len(ids) != 1:
+            print("APP_AMBIGUOUS", app_type, len(ids))
+            sys.exit(1)
+        st, data = http("GET", f"/projects/{PROJECT_ID}/apps/{ids[0]}"
+                               "/public_api_keys")
+        found = []
+
+        def walk(o):
+            if isinstance(o, str):
+                if o.startswith(prefix):
+                    found.append(o)
+            elif isinstance(o, dict):
+                for v in o.values():
+                    walk(v)
+            elif isinstance(o, list):
+                for v in o:
+                    walk(v)
+
+        walk(data)
+        found = sorted(set(found))
+        if st >= 400 or len(found) != 1:
+            print("SDK_KEY_FAIL", env_name, st, "count", len(found))
+            sys.exit(1)
+        value = found[0]
+        print(f"::add-mask::{value}")
+        for env_path in env_paths:
+            with open(env_path, "a", encoding="utf-8") as f:
+                f.write(f"{env_name}={value}\n")
+        print("SDK_KEY_SET", env_name, "app", ids[0],
+              "prefix", prefix, "len", len(value))
+        if env_name == "RC_ANDROID_KEY":
+            android_key = value
+    # Prove this exact key sees the right offerings (names only).
+    request = urllib.request.Request(
+        "https://api.revenuecat.com/v1/subscribers/ci-verify/offerings",
+        headers={"Authorization": f"Bearer {android_key}",
+                 "X-Platform": "android"})
+    try:
+        with urllib.request.urlopen(request, timeout=60) as resp:
+            off = json.loads(resp.read().decode() or "{}")
+    except urllib.error.HTTPError as e:
+        print("OFFERINGS_FAIL", e.code)
+        sys.exit(1)
+    print("CURRENT_OFFERING", off.get("current_offering_id"))
+    ok = off.get("current_offering_id") == "default"
+    seen = {}
+    for o in off.get("offerings", []):
+        pkgs = [(p.get("identifier"),
+                 p.get("platform_product_identifier"))
+                for p in o.get("packages", [])]
+        seen[o.get("identifier")] = pkgs
+        print("OFFERING", o.get("identifier"), "packages", len(pkgs), pkgs)
+    for name in ("default", "welcome"):
+        if len(seen.get(name, [])) != 6:
+            ok = False
+    print("RESULT", "done" if ok else "offerings_mismatch")
+    sys.exit(0 if ok else 1)
+
+
 def main():
     if not KEY:
         print("RESULT missing_secret REVENUECAT_DEV_KEY")
         sys.exit(1)
     mode = sys.argv[1] if len(sys.argv) > 1 else "state"
     print("MODE", mode)
+    if mode == "sdk-keys":
+        sdk_keys()
     {"state": state, "verify": state, "align": align,
      "credentials": credentials}[mode]()
 

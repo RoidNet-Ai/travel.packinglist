@@ -14,6 +14,8 @@ import 'package:travel_packinglist/upgrade/upgrade_screen.dart';
 /// before the free templates run out, and the welcome discount behind the
 /// first paywall. Each one failed silently before, so each one is pinned.
 class FakeOffers implements StoreOffers {
+  @override
+  bool get configured => true;
   int reads = 0;
   static UpgradeOffer offer(String id, String price) => UpgradeOffer(
     productId: id,
@@ -213,7 +215,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('settings-language')), findsOneWidget);
     expect(find.byKey(const ValueKey('settings-restore')), findsOneWidget);
-    expect(find.textContaining('١.٠.١'), findsOneWidget);
+    expect(find.textContaining('1.0.1'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('settings-language')));
     await tester.pumpAndSettle();
     expect(find.text('Language'), findsOneWidget);

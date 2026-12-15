@@ -2,10 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:travel_packinglist/arabic_count.dart';
 
-/// The quantity badge reads ×١٢. A multiplication sign is neutral in the bidi
+/// The quantity badge reads ×12. A multiplication sign is neutral in the bidi
 /// algorithm, so which side the numeral lands on depends on the paragraph
 /// direction around it: in a plain RTL line the sign jumps to the right of the
-/// number, and the badge reads "١٢×" with the number at the edge of the line.
+/// number, and the badge reads "12×" with the number at the edge of the line.
 /// The badge wraps its text in an LTR Directionality for that reason. This test
 /// measures the caret positions instead of trusting that the wrapper does what
 /// it looks like it does.
@@ -32,7 +32,7 @@ void main() {
 
   testWidgets('the badge keeps the numeral after the sign', (tester) async {
     final text = '×${arabicDigits(12)}';
-    expect(text, '×١٢', reason: 'the badge text is the sign then the number');
+    expect(text, '×12', reason: 'the badge text is the sign then the number');
 
     expect(
       advanceOverSign(text, TextDirection.ltr),

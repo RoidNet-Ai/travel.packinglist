@@ -16,14 +16,14 @@ import 'package:travel_packinglist/packing.dart';
 /// which catches numbers that arrive through a formatter rather than a literal.
 void main() {
   final arabicLetter = RegExp(r'[\u0621-\u064A]');
-  final latinDigit = RegExp(r'[0-9]');
+  final latinDigit = RegExp(r'[\u0660-\u0669]');
   final converter = RegExp(r'[dD]igits\(|[nN]umber\(|pct\(|arabicDigits\(');
   String rendered(String literal) => literal
       .replaceAll(RegExp(r'«[^»]*»'), '')
       .replaceAll(RegExp(r'\$\{[^}]*\}'), '')
       .replaceAll(RegExp(r'\$[A-Za-z_][A-Za-z0-9_]*'), '');
 
-  test('no Arabic literal in lib carries a Latin digit', () {
+  test('no Arabic literal in lib carries an Arabic-Indic digit', () {
     final offenders = <String>[];
     for (final file
         in Directory('lib')
@@ -49,8 +49,7 @@ void main() {
     expect(
       offenders,
       isEmpty,
-      reason:
-          'Arabic text must not contain Latin digits:\n${offenders.join('\n')}',
+      reason: 'Latin digits only, every language:\n${offenders.join('\n')}',
     );
   });
 
@@ -89,7 +88,7 @@ void main() {
     );
   });
 
-  testWidgets('no Arabic screen renders a Latin digit', (tester) async {
+  testWidgets('no Arabic screen renders an Arabic-Indic digit', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -111,7 +110,7 @@ void main() {
       expect(
         offenders,
         isEmpty,
-        reason: 'Latin digits on the Arabic $where screen: $offenders',
+        reason: 'Arabic-Indic digits on the $where screen: $offenders',
       );
     }
 

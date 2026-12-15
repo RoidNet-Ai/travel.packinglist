@@ -186,10 +186,8 @@ ThemeData packingTheme({required bool ar, bool dark = false}) {
 String pctLabel(int n, {required bool ar}) =>
     ar ? '\u2066٪\u2009${arabicDigits(n)}\u2069' : '\u2066$n%\u2069';
 
-String arabicDigits(int n) => n.toString().replaceAllMapped(
-  RegExp(r'[0-9]'),
-  (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)],
-);
+/// Latin digits in every language (Muhammad, 2026-12-15).
+String arabicDigits(int n) => '$n';
 
 class PackingApp extends StatefulWidget {
   const PackingApp({
@@ -554,7 +552,7 @@ class _PackingHomeState extends State<PackingHome> {
     final current = stepNumber;
     return Semantics(
       key: const ValueKey('step-indicator'),
-      label: txt('Step $current of 3', 'الخطوة ${number(current)} من ٣'),
+      label: txt('Step $current of 3', 'الخطوة ${number(current)} من 3'),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
         child: Column(
@@ -1065,7 +1063,7 @@ class _PackingHomeState extends State<PackingHome> {
                   const SizedBox(height: 8),
                   // A percent sign and its number are a bidi pair, and the pair
                   // has to come out as the number then the sign when read right
-                  // to left: "٠٪". Isolating it left to right with the sign
+                  // to left: "0٪". Isolating it left to right with the sign
                   // first puts the sign on the left of the number on screen.
                   Text(
                     widget.ar ? '${pct(percent)} جاهزة' : '$percent% packed',
@@ -1282,7 +1280,7 @@ class _PackingHomeState extends State<PackingHome> {
                                     // The line starts with a digit, so bidi
                                     // resolves the paragraph left to right and
                                     // the first number lands on the wrong side:
-                                    // ١ من ١٤ reads as fourteen of one.
+                                    // 1 من 14 reads as fourteen of one.
                                     textDirection: widget.ar
                                         ? TextDirection.rtl
                                         : TextDirection.ltr,
@@ -1722,7 +1720,7 @@ class _PackingHomeState extends State<PackingHome> {
       ),
       decoration: BoxDecoration(
         // Solid, not a tint: on the device a pale pill faded into the card and
-        // the stroke of ١ could still read as a divider.
+        // the stroke of 1 could still read as a divider.
         color: theme.colorScheme.primary,
         borderRadius: BorderRadius.circular(999),
       ),
@@ -1767,7 +1765,7 @@ class _PackingHomeState extends State<PackingHome> {
               )
             : null,
       ),
-      // With one traveller every row would say "البالغ ١" - a label that
+      // With one traveller every row would say "البالغ 1" - a label that
       // repeats the only person there is. Keep the row to what differs.
       subtitle: byBag
           ? (model.adults + model.kids > 1
@@ -1887,7 +1885,7 @@ class _PackingHomeState extends State<PackingHome> {
   String nightsLabel() {
     final n = model.nights;
     if (!widget.ar) return n == 1 ? '1 night' : '$n nights';
-    // Zero takes the singular: a day trip has no nights, and ٠ ليالٍ reads
+    // Zero takes the singular: a day trip has no nights, and 0 ليالٍ reads
     // wrong the moment a user clears their dates.
     if (n == 0) return '${number(0)} ليلة';
     if (n == 1) return 'ليلة واحدة';
@@ -2307,7 +2305,7 @@ class _PackingHomeState extends State<PackingHome> {
         ),
         const SizedBox(height: 8),
         Text(
-          txt('Version $appVersionLabel', 'الإصدار ١.٠.١'),
+          txt('Version $appVersionLabel', 'الإصدار 1.0.1'),
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium,
         ),
