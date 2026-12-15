@@ -27,6 +27,14 @@ const policyTermsUrl =
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Capture builds only: the store set is taken in the language of the listing
+  // it goes into. This app keeps its own Arabic switch, so the capture build
+  // sets the same preference the reader would set in the app.
+  if (const bool.fromEnvironment('CAPTURE_MODE')) {
+    const captureLocale = String.fromEnvironment('CAPTURE_LOCALE', defaultValue: 'en');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('arabic', captureLocale == 'ar');
+  }
   // Consent and the ads SDK run beside the first frame, never in front of it.
   // start() does not throw: a build that cannot initialise ads runs with them
   // off instead of taking the app down.
