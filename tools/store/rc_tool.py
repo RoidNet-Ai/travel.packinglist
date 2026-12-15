@@ -111,12 +111,19 @@ def align():
     have = {(prod.get("app_id"), prod.get("store_identifier")): prod
             for prod in data.get("items", [])}
     product_ids = []
+    base_plans = {"pro_weekly": "weekly", "pro_monthly": "monthly",
+                  "pro_yearly": "yearly", "pro_yrdisc": "yearly"}
     for app in store_apps:
         for sid in PRODUCTS:
-            prod = have.get((app["id"], sid))
+            store_sid = sid
+            if app.get("type") == "play_store" and sid in base_plans:
+                store_sid = f"{sid}:{base_plans[sid]}"
+            if app.get("type") == "app_store" and sid == "pro_lifetime":
+                store_sid = "pro_lifetime_pack"
+            prod = have.get((app["id"], store_sid))
             if prod is None:
                 st, data = http("POST", f"/projects/{pid}/products", {
-                    "store_identifier": sid, "app_id": app["id"],
+                    "store_identifier": store_sid, "app_id": app["id"],
                     "type": "subscription" if sid in PRODUCTS[:4]
                     else "non_consumable",
                     "display_name": sid})
@@ -125,6 +132,7 @@ def align():
                 if st >= 400:
                     continue
                 prod = data
+                have[(app["id"], store_sid)] = prod
             else:
                 print("PRODUCT_EXISTS", app.get("type"), sid)
             product_ids.append(prod["id"])
@@ -154,13 +162,17 @@ def align():
         off = offerings.get(lookup)
         if off is None:
             st, data = http("POST", f"/projects/{pid}/offerings", {
-                "lookup_key": lookup, "display_name": lookup.title(),
-                "is_current": is_current})
+                "lookup_key": lookup, "display_name": lookup.title()})
             print("OFFERING_CREATE", lookup, st,
                   json.dumps(data)[:300] if st >= 400 else data.get("id"))
             if st >= 400:
                 continue
             off = data
+        if is_current and not off.get("is_current"):
+            st, data = http("PATCH", f"/projects/{pid}/offerings/{off['id']}",
+                            {"is_current": True})
+            print("OFFERING_CURRENT", lookup, st,
+                  json.dumps(data)[:200] if st >= 400 else "ok")
         st, pkgs = http(
             "GET", f"/projects/{pid}/offerings/{off['id']}/packages?limit=100")
         have_pkg = {pk.get("lookup_key"): pk for pk in pkgs.get("items", [])}
@@ -177,8 +189,15 @@ def align():
                 if st >= 400:
                     continue
                 pk = data
-            ids = [have[(a["id"], sid)]["id"] for a in store_apps
-                   if (a["id"], sid) in have]
+            ids = []
+            for a in store_apps:
+                ssid = sid
+                if a.get("type") == "play_store" and sid in base_plans:
+                    ssid = f"{sid}:{base_plans[sid]}"
+                if a.get("type") == "app_store" and sid == "pro_lifetime":
+                    ssid = "pro_lifetime_pack"
+                if (a["id"], ssid) in have:
+                    ids.append(have[(a["id"], ssid)]["id"])
             if ids:
                 st, data = http(
                     "POST",
