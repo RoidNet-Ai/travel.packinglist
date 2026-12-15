@@ -35,7 +35,10 @@ class _Face {
     final count = _u16(d, 4);
     for (var i = 0; i < count; i++) {
       final rec = 12 + i * 16;
-      tables[String.fromCharCodes(bytes.sublist(rec, rec + 4))] = _u32(d, rec + 8);
+      tables[String.fromCharCodes(bytes.sublist(rec, rec + 4))] = _u32(
+        d,
+        rec + 8,
+      );
     }
     final cmap = tables['cmap'];
     if (cmap == null) throw StateError('$path has no cmap table');
@@ -134,20 +137,25 @@ void main() {
   // Built inside each test: reading a file at the top level runs before any
   // test exists, and an assertion there has nowhere to report to.
   List<_Face> faces() => [
-        _Face('assets/fonts/Almarai-Regular.ttf'),
-        _Face('assets/fonts/Almarai-Bold.ttf'),
-        _Face('assets/fonts/NotoSans-Regular.ttf'),
-      ];
+    _Face('assets/fonts/Almarai-Regular.ttf'),
+    _Face('assets/fonts/Almarai-Bold.ttf'),
+    _Face('assets/fonts/NotoSans-Regular.ttf'),
+  ];
 
   test('every character in the shipped copy is carried by a shipped face', () {
     final covered = <int>{for (final f in faces()) ...f.codePoints};
-    final files = Directory('lib')
-        .listSync(recursive: true)
-        .whereType<File>()
-        .where((f) => f.path.endsWith('.dart'))
-        .toList()
-      ..sort((a, b) => a.path.compareTo(b.path));
-    expect(files, isNotEmpty, reason: 'no sources found, so nothing was checked');
+    final files =
+        Directory('lib')
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.dart'))
+            .toList()
+          ..sort((a, b) => a.path.compareTo(b.path));
+    expect(
+      files,
+      isNotEmpty,
+      reason: 'no sources found, so nothing was checked',
+    );
 
     var strings = 0;
     var characters = 0;
@@ -159,7 +167,9 @@ void main() {
         for (final rune in text.runes) {
           if (!covered.contains(rune)) {
             final hex = rune.toRadixString(16).toUpperCase().padLeft(4, '0');
-            final shown = text.length > 48 ? '${text.substring(0, 48)}...' : text;
+            final shown = text.length > 48
+                ? '${text.substring(0, 48)}...'
+                : text;
             missing.add('U+$hex in ${file.path}:$line "$shown"');
           }
         }
@@ -167,27 +177,45 @@ void main() {
     }
 
     // Counts, so a read that found nothing cannot pass as a clean sheet.
-    expect(strings, greaterThan(400),
-        reason: 'only $strings literals were read, which is too few to be the '
-            'shipped copy');
-    expect(characters, greaterThan(8000),
-        reason: 'only $characters characters were read');
+    expect(
+      strings,
+      greaterThan(400),
+      reason:
+          'only $strings literals were read, which is too few to be the '
+          'shipped copy',
+    );
+    expect(
+      characters,
+      greaterThan(8000),
+      reason: 'only $characters characters were read',
+    );
     expect(
       missing.toSet(),
       isEmpty,
-      reason: 'these characters are in the shipped copy and in no face the app '
+      reason:
+          'these characters are in the shipped copy and in no face the app '
           'carries, so they draw as hollow boxes:\n${missing.toSet().join('\n')}',
     );
   });
 
   test('the check can fail: a face does not carry what it does not have', () {
     final f = faces();
-    expect(f[2].codePoints.contains(0x0627), isFalse,
-        reason: 'Noto Sans has no Arabic, so a parser that read nothing could '
-            'not pass this');
-    expect(f[0].codePoints.contains(0x1F600), isFalse,
-        reason: 'Almarai has no emoji');
-    expect(f[0].codePoints.contains(0x2013), isTrue,
-        reason: 'the en dash the app uses in a date range');
+    expect(
+      f[2].codePoints.contains(0x0627),
+      isFalse,
+      reason:
+          'Noto Sans has no Arabic, so a parser that read nothing could '
+          'not pass this',
+    );
+    expect(
+      f[0].codePoints.contains(0x1F600),
+      isFalse,
+      reason: 'Almarai has no emoji',
+    );
+    expect(
+      f[0].codePoints.contains(0x2013),
+      isTrue,
+      reason: 'the en dash the app uses in a date range',
+    );
   });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+
 import 'dart:async';
 
 import 'arabic_count.dart';
@@ -157,6 +158,7 @@ class _PackingHomeState extends State<PackingHome> {
     await upgrade.openLockedFeature(context, ar: widget.ar);
     if (mounted) setState(() {});
   }
+
   bool searching = false, hidePacked = false;
   Bag? bagFilter;
   String query = '';

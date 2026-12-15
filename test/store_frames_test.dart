@@ -24,15 +24,21 @@ Future<void> _fonts() async {
     ('Noto Sans', 'assets/fonts/NotoSans-Regular.ttf'),
   ]) {
     final loader = FontLoader(family)
-      ..addFont(Future.value(ByteData.sublistView(File(path).readAsBytesSync())));
+      ..addFont(
+        Future.value(ByteData.sublistView(File(path).readAsBytesSync())),
+      );
     await loader.load();
   }
   final root = Platform.environment['FLUTTER_ROOT'];
   if (root == null) {
-    fail('FLUTTER_ROOT is not set; without it the icon font is missing and every '
-        'icon renders as a box. `flutter test` sets it, a bare dart run does not.');
+    fail(
+      'FLUTTER_ROOT is not set; without it the icon font is missing and every '
+      'icon renders as a box. `flutter test` sets it, a bare dart run does not.',
+    );
   }
-  final icons = File('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+  final icons = File(
+    '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+  );
   if (!icons.existsSync()) {
     fail('MaterialIcons is missing at ${icons.path}');
   }
@@ -69,24 +75,24 @@ void main() {
     // "0 of 53 checked" and "Destination not set" sells an empty app.
     final destination = lang == 'ar' ? 'أنطاليا' : 'Antalya';
     Map<String, Object> seed(List<String> checked) => {
-          'id': 'store',
-          'type': 'beach',
-          'destination': destination,
-          'depart': '2026-06-12',
-          'arrival': '2026-06-19',
-          'adults': 2,
-          'kids': 1,
-          'conditions': <String>['heat'],
-          'outgoing': checked,
-          'returning': checked,
-          'extras': <String>[],
-          'removed': <String>[],
-          'qty': <String, int>{},
-          'perDay': <String>[],
-          'onceOnly': <String>[],
-          'renamed': <String, String>{},
-          'pinned': <String>[],
-        };
+      'id': 'store',
+      'type': 'beach',
+      'destination': destination,
+      'depart': '2026-06-12',
+      'arrival': '2026-06-19',
+      'adults': 2,
+      'kids': 1,
+      'conditions': <String>['heat'],
+      'outgoing': checked,
+      'returning': checked,
+      'extras': <String>[],
+      'removed': <String>[],
+      'qty': <String, int>{},
+      'perDay': <String>[],
+      'onceOnly': <String>[],
+      'renamed': <String, String>{},
+      'pinned': <String>[],
+    };
     SharedPreferences.setMockInitialValues({
       'arabic': lang == 'ar',
       'trip': jsonEncode(seed(const [])),
@@ -102,15 +108,22 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     final model = Packing(prefs);
     await t.pumpWidget(
-      RepaintBoundary(key: _boundary, child: PackingApp(model: model)),
+      RepaintBoundary(
+        key: _boundary,
+        child: PackingApp(model: model),
+      ),
     );
     await t.pump();
     final launch = await t.runAsync(() => _png(t));
     await t.pumpAndSettle();
     final frame = await t.runAsync(() => _png(t));
-    expect(frame!.length, greaterThan(40 * 1024),
-        reason: 'a flat launch screen is under 40 KB; ${frame.length} bytes says '
-            'this is a splash or a blank frame');
+    expect(
+      frame!.length,
+      greaterThan(40 * 1024),
+      reason:
+          'a flat launch screen is under 40 KB; ${frame.length} bytes says '
+          'this is a splash or a blank frame',
+    );
     // A splash or a blank frame is flat, and a real screen is not. The byte
     // comparison against the launch frame is not used: an app with no splash
     // renders its real screen on the first frame, so identity there proves
@@ -120,9 +133,13 @@ void main() {
       colours.add((frame[i] << 16) | (frame[i + 1] << 8) | frame[i + 2]);
       if (colours.length > 200) break;
     }
-    expect(colours.length, greaterThan(200),
-        reason: 'the frame holds ${colours.length} distinct colours, which is a '
-            'flat splash or a blank screen, not a screen with content');
+    expect(
+      colours.length,
+      greaterThan(200),
+      reason:
+          'the frame holds ${colours.length} distinct colours, which is a '
+          'flat splash or a blank screen, not a screen with content',
+    );
     expect(launch!.length, greaterThan(0));
     final dir = Directory('store/frames/$lang')..createSync(recursive: true);
     File('${dir.path}/01-pass.png').writeAsBytesSync(frame);
@@ -131,7 +148,11 @@ void main() {
 
     // The checklist, which is what the app is for, now that its counter follows
     // the boxes.
-    await t.tap(find.textContaining(lang == 'ar' ? 'قائمة الذهاب' : 'Open departure list'));
+    await t.tap(
+      find.textContaining(
+        lang == 'ar' ? 'قائمة الذهاب' : 'Open departure list',
+      ),
+    );
     await t.pumpAndSettle();
     // A frame must not be clipped by the fixed bars above and below the list:
     // no line of text may be cut in half by either edge. Row heights differ per
@@ -171,18 +192,27 @@ void main() {
       if (cutLines(t.getRect(list)).isEmpty) {
         offset = start + candidate;
         // ignore: avoid_print
-        print('scroll for $lang: ${candidate.toStringAsFixed(0)}px, nothing cut');
+        print(
+          'scroll for $lang: ${candidate.toStringAsFixed(0)}px, nothing cut',
+        );
         break;
       }
     }
     scrollable.position.jumpTo(offset);
     await t.pumpAndSettle();
-    expect(cutLines(t.getRect(list)), isEmpty,
-        reason: 'a line of text is still cut by a fixed bar');
+    expect(
+      cutLines(t.getRect(list)),
+      isEmpty,
+      reason: 'a line of text is still cut by a fixed bar',
+    );
     final second = await t.runAsync(() => _png(t));
-    expect(second!.length, greaterThan(40 * 1024),
-        reason: 'the checklist frame is ${second.length} bytes, which is a blank '
-            'frame rather than a list');
+    expect(
+      second!.length,
+      greaterThan(40 * 1024),
+      reason:
+          'the checklist frame is ${second.length} bytes, which is a blank '
+          'frame rather than a list',
+    );
     File('${dir.path}/02-list.png').writeAsBytesSync(second);
     // ignore: avoid_print
     print('wrote store/frames/$lang/02-list.png (${second.length} bytes)');

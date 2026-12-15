@@ -22,7 +22,8 @@ class AdConfig {
   /// The Banner unit of each record. Only the Banner placement is used.
   static const String androidBannerUnitId =
       'ca-app-pub-1953373847953177/4216341822';
-  static const String iosBannerUnitId = 'ca-app-pub-1953373847953177/1534338160';
+  static const String iosBannerUnitId =
+      'ca-app-pub-1953373847953177/1534338160';
 
   /// Ads are non-personalised on iOS, always: no tracking permission is asked
   /// for and no advertising identifier is used, so the app needs no prompt and

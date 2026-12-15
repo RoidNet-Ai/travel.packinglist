@@ -43,16 +43,25 @@ void main() {
     await t.pumpAndSettle();
 
     final total = model.items(returning: false).length;
-    expect(find.text('0 of $total checked'), findsOneWidget,
-        reason: 'the list opens with nothing packed');
+    expect(
+      find.text('0 of $total checked'),
+      findsOneWidget,
+      reason: 'the list opens with nothing packed',
+    );
 
     await t.tap(find.byType(Checkbox).at(0));
     await t.pumpAndSettle();
-    expect(find.text('1 of $total checked'), findsOneWidget,
-        reason: 'one box ticked and the header still does not say one');
+    expect(
+      find.text('1 of $total checked'),
+      findsOneWidget,
+      reason: 'one box ticked and the header still does not say one',
+    );
     // The bag line under the header counts the same way and had the same bug.
-    expect(find.text('1 of 26'), findsOneWidget,
-        reason: 'the day bag line did not follow the tick either');
+    expect(
+      find.text('1 of 26'),
+      findsOneWidget,
+      reason: 'the day bag line did not follow the tick either',
+    );
 
     await t.tap(find.byType(Checkbox).at(1));
     await t.pumpAndSettle();
@@ -60,7 +69,10 @@ void main() {
 
     await t.tap(find.byType(Checkbox).at(0));
     await t.pumpAndSettle();
-    expect(find.text('1 of $total checked'), findsOneWidget,
-        reason: 'unticking has to move the counter back down, not only up');
+    expect(
+      find.text('1 of $total checked'),
+      findsOneWidget,
+      reason: 'unticking has to move the counter back down, not only up',
+    );
   });
 }
