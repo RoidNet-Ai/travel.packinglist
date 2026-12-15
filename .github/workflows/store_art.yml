@@ -19,8 +19,11 @@ on:
         options: [verify, apply]
         default: verify
       limit:
-        description: 'Max screenshots per locale (8 per the owner''s decision)'
-        default: '8'
+        description: 'Max screenshots per locale'
+        default: '10'
+      locales:
+        description: 'Comma-separated locales to touch'
+        default: 'en-US,ar-SA'
       creative:
         description: 'Also place the header and search asset (needs the four files present)'
         type: boolean
@@ -53,7 +56,7 @@ jobs:
       - name: Apple iPhone screenshots
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: python3 tools/ios/asc_shots.py --mode "${{ inputs.mode }}" --limit "${{ inputs.limit }}"
+        run: python3 tools/ios/asc_shots.py --mode "${{ inputs.mode }}" --limit "${{ inputs.limit }}" --locales "${{ inputs.locales }}"
 
       - name: The four creative files must exist before anything is placed
         # asc_creative_assets.py generates a branded placeholder when a file is
@@ -72,6 +75,7 @@ jobs:
         if: inputs.mode == 'apply' && inputs.creative == true
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          CREATIVE_LOCALES: ${{ inputs.locales }}
         run: python3 tools/ios/asc_creative_assets.py --force
 
       - name: Say what this run did
