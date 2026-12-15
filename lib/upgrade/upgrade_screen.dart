@@ -37,6 +37,7 @@ const _planLabels = <String, (String, String)>{
   IapConfig.monthlyId: ('Monthly', 'شهري'),
   IapConfig.yearlyId: ('Yearly', 'سنوي'),
   IapConfig.yearlyDiscountId: ('Yearly, discounted', 'سنوي مخفّض'),
+  IapConfig.lifetimeIosId: ('Lifetime', 'مدى الحياة'),
   IapConfig.lifetimeId: ('Lifetime', 'مدى الحياة'),
   IapConfig.lifetimeDiscountId: ('Lifetime, discounted', 'مدى الحياة مخفّض'),
 };
