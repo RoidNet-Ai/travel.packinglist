@@ -43,25 +43,28 @@ Future<void> main() async {
     if (prefs.getString('trip') == null) {
       final depart = DateTime.now().add(const Duration(days: 12));
       final arrival = depart.add(const Duration(days: 5));
-      await prefs.setString('trip', jsonEncode({
-        'id': 'capture-trip',
-        'type': 'city',
-        'destination': 'Dubai',
-        'depart': depart.toIso8601String(),
-        'arrival': arrival.toIso8601String(),
-        'adults': 2,
-        'kids': 1,
-        'conditions': <String>[],
-        'outgoing': <String>[],
-        'returning': <String>[],
-        'extras': ['Phone charger', 'Sunscreen', 'Snacks for the flight'],
-        'removed': <String>[],
-        'qty': <String, int>{},
-        'perDay': <String>[],
-        'onceOnly': <String>[],
-        'renamed': <String, String>{},
-        'pinned': <String>[],
-      }));
+      await prefs.setString(
+        'trip',
+        jsonEncode({
+          'id': 'capture-trip',
+          'type': 'city',
+          'destination': 'Dubai',
+          'depart': depart.toIso8601String(),
+          'arrival': arrival.toIso8601String(),
+          'adults': 2,
+          'kids': 1,
+          'conditions': <String>[],
+          'outgoing': <String>[],
+          'returning': <String>[],
+          'extras': ['Phone charger', 'Sunscreen', 'Snacks for the flight'],
+          'removed': <String>[],
+          'qty': <String, int>{},
+          'perDay': <String>[],
+          'onceOnly': <String>[],
+          'renamed': <String, String>{},
+          'pinned': <String>[],
+        }),
+      );
     }
   }
   // Consent and the ads SDK run beside the first frame, never in front of it.
