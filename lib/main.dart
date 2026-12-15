@@ -695,54 +695,54 @@ class _PackingHomeState extends State<PackingHome> {
           child: Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 72, 14),
             child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0E7C8C),
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: const Icon(
-                      Icons.luggage_outlined,
-                      size: 38,
-                      color: Color(0xFFCDEFFF),
-                    ),
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0E7C8C),
+                    borderRadius: BorderRadius.circular(18),
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          txt(
-                            'Pack your bag, step by step',
-                            'جهّز حقيبتك خطوة بخطوة',
-                          ),
-                          style: const TextStyle(
-                            fontSize: 21,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
-                            height: 1.2,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          txt(
-                            'Step 1: pick your trip. We build the list.',
-                            'الخطوة الأولى: اختر رحلتك، ونجهّز لك القائمة.',
-                          ),
-                          style: const TextStyle(
-                            fontSize: 15,
-                            color: Color(0xFFCDEFFF),
-                            height: 1.3,
-                          ),
-                        ),
-                      ],
-                    ),
+                  child: const Icon(
+                    Icons.luggage_outlined,
+                    size: 38,
+                    color: Color(0xFFCDEFFF),
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        txt(
+                          'Pack your bag, step by step',
+                          'جهّز حقيبتك خطوة بخطوة',
+                        ),
+                        style: const TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                          height: 1.2,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        txt(
+                          'Step 1: pick your trip. We build the list.',
+                          'الخطوة الأولى: اختر رحلتك، ونجهّز لك القائمة.',
+                        ),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          color: Color(0xFFCDEFFF),
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
+          ),
         ),
         const SizedBox(height: 12),
         if (model.trip != null) ...[
