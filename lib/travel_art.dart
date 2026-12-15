@@ -7,19 +7,23 @@ import 'package:material_ui/material_ui.dart';
 /// just shapes, so the home hero and the trip pass feel alive while the
 /// step-by-step layout and one big action stay exactly as simple.
 class TravelScenePainter extends CustomPainter {
-  const TravelScenePainter({this.compact = false});
+  const TravelScenePainter({this.compact = false, this.rtl = false});
 
   /// Compact drops the suitcases, for the narrower trip-pass card.
   final bool compact;
+
+  /// Mirrors the scene so art stays opposite the text in RTL.
+  final bool rtl;
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
+    double mx(double f) => rtl ? w * (1 - f) : w * f;
 
     // Sun with a soft halo, top corner.
     final sunX = compact ? 0.10 : 0.86;
-    final sun = Offset(w * sunX, h * 0.24);
+    final sun = Offset(mx(sunX), h * 0.24);
     final halo = compact ? 0.18 : 0.30;
     final core = compact ? 0.09 : 0.16;
     canvas.drawCircle(sun, h * halo, Paint()..color = const Color(0x33FFC24B));
@@ -32,7 +36,7 @@ class TravelScenePainter extends CustomPainter {
       (0.55, 0.12, 0.7),
       (0.72, 0.42, 0.55),
     ]) {
-      final c = Offset(w * cx, h * cy);
+      final c = Offset(mx(cx), h * cy);
       final r = h * 0.11 * s;
       canvas.drawOval(
         Rect.fromCenter(center: c, width: r * 3.4, height: r * 1.5),
@@ -43,9 +47,9 @@ class TravelScenePainter extends CustomPainter {
     }
 
     // Dotted flight path arcing across the sky.
-    final start = Offset(w * 0.04, h * 0.78);
-    final control = Offset(w * 0.45, h * 0.02);
-    final end = Offset(w * 0.80, h * 0.30);
+    final start = Offset(mx(0.04), h * 0.78);
+    final control = Offset(mx(0.45), h * 0.02);
+    final end = Offset(mx(0.80), h * 0.30);
     final dot = Paint()..color = const Color(0xB3FFFFFF);
     Offset? last;
     for (var i = 0; i <= 40; i++) {
@@ -65,9 +69,10 @@ class TravelScenePainter extends CustomPainter {
     }
 
     // The plane at the end of the path, tilted along its direction.
+    final planeDx = rtl ? -w * 0.045 : w * 0.045;
     final planeAt = compact
-        ? Offset(w * 0.16, h * 0.20)
-        : end + Offset(w * 0.045, -h * 0.02);
+        ? Offset(mx(0.16), h * 0.20)
+        : end + Offset(planeDx, -h * 0.02);
     final planeSize = compact ? 0.16 : 0.30;
     _plane(canvas, planeAt, h * planeSize, -0.5);
 
@@ -75,13 +80,13 @@ class TravelScenePainter extends CustomPainter {
       // Two suitcases along the bottom edge, behind the text block.
       _suitcase(
         canvas,
-        Rect.fromLTWH(w * 0.66, h * 0.52, w * 0.20, h * 0.44),
+        Rect.fromLTWH(mx(0.86) - w * 0.20, h * 0.52, w * 0.20, h * 0.44),
         const Color(0xFFFF8A3D),
         const Color(0xFFE56B1F),
       );
       _suitcase(
         canvas,
-        Rect.fromLTWH(w * 0.845, h * 0.64, w * 0.135, h * 0.32),
+        Rect.fromLTWH(mx(0.98) - w * 0.135, h * 0.64, w * 0.135, h * 0.32),
         const Color(0xFF2EC4B6),
         const Color(0xFF159E90),
       );
@@ -200,7 +205,10 @@ class TravelHero extends StatelessWidget {
             Positioned.fill(
               child: IgnorePointer(
                 child: CustomPaint(
-                  painter: TravelScenePainter(compact: compact),
+                  painter: TravelScenePainter(
+                    compact: compact,
+                    rtl: Directionality.of(context) == TextDirection.rtl,
+                  ),
                 ),
               ),
             ),
