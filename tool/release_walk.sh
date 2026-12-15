@@ -98,6 +98,8 @@ adb pull /sdcard/ui.xml "$OUT/ui-native.xml" >/dev/null 2>&1
 if grep -q "إعلان" "$OUT/ui-native.xml"; then echo "NATIVE_LABEL_SEEN"; else echo "NATIVE_LABEL_NOT_SEEN"; fi
 # Interstitial at a natural break: home (pass) -> New trip.
 adb shell input tap 945 2242; sleep 3; shot 16-pass-before-break
+adb shell input swipe 540 1800 540 700 300; sleep 2
+adb shell input swipe 540 1800 540 700 300; sleep 2
 tap_text "رحلة جديدة"; sleep 6; shot 17-interstitial
 adb shell input keyevent BACK; sleep 3; shot 18-after-interstitial
 if ! adb shell dumpsys window | grep -q "mCurrentFocus.*$PKG"; then launch; sleep 5; shot 18b-relaunched; fi
