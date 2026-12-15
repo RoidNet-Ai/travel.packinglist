@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-# Walk the clean release build: install, cold launch, free template,
-# locked template paywall, settings/about. Screenshots + logcat proof.
+# Walk the clean release build: install, cold launch, step-by-step flow,
+# paywall then welcome discount, checklist, settings, Arabic, locked
+# template. Screenshots + logcat proof. Taps are by visible label; the
+# stable widget keys (paywall-close, welcome-close, rewarded-button,
+# nav-settings, template-<name>, step-next) pin the same controls in tests.
 set -u
 PKG=com.roidnet.travel.packinglist
 APK=build/app/outputs/flutter-apk/app-release.apk
@@ -32,14 +35,30 @@ PY
   sleep 3
 }
 launch; sleep 8; shot 01-home
-tap_text "Short city break"; shot 02-free-template
-tap_text "Next"; tap_text "Next"; shot 03-options
-tap_text "Make my list"; sleep 5; shot 04-after-onboarding
-adb shell input keyevent 4; sleep 2
-tap_text "Continue free"; shot 05-list
-adb shell am force-stop "$PKG"; launch; sleep 6; shot 06-relaunch
-tap_text "Umrah"; sleep 4; shot 07-locked-paywall
-adb shell input keyevent 4; sleep 2
+# Step 1 must name itself, count the free templates and show the rewarded
+# entry before anything is exhausted; the banner sits above the bottom bar
+# in the same frame.
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+adb pull /sdcard/ui.xml "$OUT/ui-home.xml" >/dev/null 2>&1
+for text in "Choose the trip" "templates free" "Watch a video, unlock a template" "Templates" "Settings"; do
+  if grep -q "$text" "$OUT/ui-home.xml"; then echo "HOME_HAS $text"; else echo "HOME_MISSING $text"; fi
+done
+tap_text "Short city break"; shot 02-travellers
+tap_text "Next"; shot 03-options
+tap_text "Make my list"; sleep 5; shot 04-paywall
+# Closing the first paywall reveals the welcome discount; closing that
+# goes home. Either tap is a no-op when no sheet is up (no store offers).
+tap_text "Continue free"; shot 05-welcome-discount
+tap_text "Continue free"; shot 06-trip-pass
+tap_text "Open departure list"; shot 07-checklist
+tap_text "Settings"; shot 08-settings
+tap_text "Language"; shot 09-settings-arabic
+tap_text "القوالب"; sleep 2
+adb shell input swipe 540 1800 540 700 300; sleep 2; shot 10-templates-arabic
+tap_text "العمرة"; sleep 4; shot 11-locked-paywall
+tap_text "تابع مجانًا"; shot 12-after-locked-close
+tap_text "تابع مجانًا"; shot 13-home-again
+adb shell am force-stop "$PKG"; launch; sleep 6; shot 14-relaunch
 adb logcat -d > "$OUT/logcat.txt" || true
 if grep -E "FATAL EXCEPTION|AndroidRuntime.*$PKG" "$OUT/logcat.txt" | grep -vE "AdsInit|UiAutomation"; then
   echo "RESULT fatal_found"; exit 1

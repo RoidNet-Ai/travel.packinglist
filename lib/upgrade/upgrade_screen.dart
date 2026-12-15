@@ -42,14 +42,27 @@ const _planLabels = <String, (String, String)>{
   IapConfig.lifetimeDiscountId: ('Lifetime, discounted', 'مدى الحياة مخفّض'),
 };
 
+/// The two welcome-discount products. They never appear on the first
+/// paywall: closing that sheet is what reveals them, once, like the rest
+/// of the fleet. Closing the welcome sheet goes home and it never repeats
+/// in the same session.
+const welcomeDiscountIds = <String>{
+  IapConfig.yearlyDiscountId,
+  IapConfig.lifetimeDiscountId,
+};
+
 /// Final onboarding step and explicit taps on real locked features only.
 /// The onboarding sheet shows once per install; locked-template taps may
 /// reopen it, and subscribers never see it.
 class UpgradePrompt {
-  UpgradePrompt(this.store);
+  UpgradePrompt(this.store, {this.isPro});
   final StoreOffers store;
+  final bool Function()? isPro;
   bool _onboardingAttempted = false;
+  bool _welcomeShown = false;
   bool _checking = false;
+
+  bool get _pro => isPro?.call() ?? false;
 
   Future<void> finishOnboarding(
     BuildContext context, {
@@ -73,7 +86,7 @@ class UpgradePrompt {
     required bool ar,
     Future<bool> Function()? onRewardedUnlock,
   }) async {
-    if (_checking) return;
+    if (_checking || _pro) return;
     _checking = true;
     var offers = const <UpgradeOffer>[];
     try {
@@ -83,17 +96,37 @@ class UpgradePrompt {
     } finally {
       _checking = false;
     }
-    if (!context.mounted) return;
+    if (!context.mounted || _pro) return;
     if (offers.isEmpty && onRewardedUnlock == null) return;
     if (ModalRoute.of(context)?.isCurrent != true) return;
-    await showModalBottomSheet<void>(
+    final regular = [
+      for (final offer in offers)
+        if (!welcomeDiscountIds.contains(offer.productId)) offer,
+    ];
+    final welcome = [
+      for (final offer in offers)
+        if (welcomeDiscountIds.contains(offer.productId)) offer,
+    ];
+    // A store that only returns the discount products still gets a real
+    // sheet with real prices; there is just no second sheet behind it.
+    final first = regular.isEmpty ? welcome : regular;
+    final unlocked = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       builder: (context) => _UpgradeSheet(
         ar: ar,
-        offers: offers,
+        offers: first,
         onRewardedUnlock: onRewardedUnlock,
       ),
+    );
+    if (unlocked == true || !context.mounted || _pro) return;
+    if (regular.isEmpty || welcome.isEmpty || _welcomeShown) return;
+    _welcomeShown = true;
+    await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) =>
+          _UpgradeSheet(ar: ar, offers: welcome, welcome: true),
     );
   }
 }
@@ -103,10 +136,15 @@ class _UpgradeSheet extends StatefulWidget {
     required this.ar,
     required this.offers,
     this.onRewardedUnlock,
+    this.welcome = false,
   });
   final bool ar;
   final List<UpgradeOffer> offers;
   final Future<bool> Function()? onRewardedUnlock;
+
+  /// The discount sheet behind the first paywall: same plans machinery,
+  /// its own title and its own keys so a walk can tell the sheets apart.
+  final bool welcome;
   @override
   State<_UpgradeSheet> createState() => _UpgradeSheetState();
 }
@@ -114,11 +152,16 @@ class _UpgradeSheet extends StatefulWidget {
 class _UpgradeSheetState extends State<_UpgradeSheet> {
   bool busy = false;
   bool failed = false;
-  late String selected =
-      widget.offers.any((o) => o.productId == IapConfig.yearlyDiscountId)
-      ? IapConfig.yearlyDiscountId
-      : (widget.offers.isEmpty ? '' : widget.offers.first.productId);
+  late String selected = _defaultSelection();
   String t(String en, String ar) => widget.ar ? ar : en;
+
+  String _defaultSelection() {
+    final preferred = widget.welcome
+        ? IapConfig.yearlyDiscountId
+        : IapConfig.yearlyId;
+    if (widget.offers.any((o) => o.productId == preferred)) return preferred;
+    return widget.offers.isEmpty ? '' : widget.offers.first.productId;
+  }
 
   UpgradeOffer? get _offer {
     for (final o in widget.offers) {
@@ -140,7 +183,7 @@ class _UpgradeSheetState extends State<_UpgradeSheet> {
     }
     if (!mounted) return;
     if (done) {
-      Navigator.pop(context);
+      Navigator.pop(context, true);
     } else {
       setState(() {
         busy = false;
@@ -149,103 +192,224 @@ class _UpgradeSheetState extends State<_UpgradeSheet> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) => SafeArea(
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            t(IapConfig.titleEn, IapConfig.titleAr),
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 8),
-          Text(t(IapConfig.benefitEn, IapConfig.benefitAr)),
-          const SizedBox(height: 16),
-          RadioGroup<String>(
-            groupValue: selected,
-            onChanged: (v) {
-              if (!busy) setState(() => selected = v ?? selected);
-            },
-            child: Column(
-              children: [
-                for (final offer in widget.offers)
-                  RadioListTile<String>(
-                    value: offer.productId,
-                    title: Text(
-                      t(
-                        _planLabels[offer.productId]?.$1 ?? offer.productId,
-                        _planLabels[offer.productId]?.$2 ?? offer.productId,
-                      ),
-                    ),
-                    subtitle: Text(offer.priceLabel),
-                  ),
-              ],
+  Widget planCard(UpgradeOffer offer) {
+    final theme = Theme.of(context);
+    final chosen = offer.productId == selected;
+    final label = _planLabels[offer.productId];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
+        key: ValueKey('plan-${offer.productId}'),
+        borderRadius: BorderRadius.circular(18),
+        onTap: busy ? null : () => setState(() => selected = offer.productId),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: chosen
+                ? theme.colorScheme.primaryContainer
+                : theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: chosen
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.outlineVariant,
+              width: chosen ? 2.5 : 1.2,
             ),
           ),
-          if (_offer != null)
-            FilledButton(
-              onPressed: busy ? null : () => action(_offer!.purchase),
-              child: Text(
-                '${t('Unlock', 'افتح المزايا')} ${_offer!.priceLabel}',
-              ),
-            ),
-          if (widget.onRewardedUnlock != null)
-            OutlinedButton.icon(
-              onPressed: busy ? null : () => action(widget.onRewardedUnlock!),
-              icon: const Icon(Icons.play_circle_outline),
-              label: Text(
-                t(
-                  'Watch an ad to unlock this template',
-                  'شاهد إعلانًا لفتح هذا القالب',
-                ),
-              ),
-            ),
-          if (_offer != null)
-            TextButton(
-              onPressed: busy ? null : () => action(_offer!.restore),
-              child: Text(t('Restore purchases', 'استعادة المشتريات')),
-            ),
-          TextButton(
-            onPressed: busy ? null : () => Navigator.pop(context),
-            child: Text(t('Continue free', 'تابع مجانًا')),
-          ),
-          Wrap(
-            alignment: WrapAlignment.center,
+          child: Row(
             children: [
-              TextButton(
-                onPressed: () => launchUrl(
-                  Uri.parse(
-                    'https://roidnet.com/links/app-terms.html'
-                    '?utm_source=travel.packinglist',
-                  ),
-                  mode: LaunchMode.externalApplication,
-                ),
-                child: Text(t('Terms of Use (EULA)', 'شروط الاستخدام')),
+              Icon(
+                chosen
+                    ? Icons.check_circle
+                    : Icons.radio_button_unchecked_outlined,
+                size: 28,
+                color: chosen
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.outline,
               ),
-              TextButton(
-                onPressed: () => launchUrl(
-                  Uri.parse(
-                    'https://roidnet.com/links/app-privacy.html'
-                    '?utm_source=travel.packinglist',
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  t(label?.$1 ?? offer.productId, label?.$2 ?? offer.productId),
+                  style: const TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
                   ),
-                  mode: LaunchMode.externalApplication,
                 ),
-                child: Text(t('Privacy policy', 'سياسة الخصوصية')),
+              ),
+              Text(
+                offer.priceLabel,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ],
           ),
-          if (failed)
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final prefix = widget.welcome ? 'welcome' : 'paywall';
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  widget.welcome
+                      ? Icons.local_offer_outlined
+                      : Icons.luggage_outlined,
+                  size: 34,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    widget.welcome
+                        ? t('Special welcome offer', 'عرض ترحيبي خاص')
+                        : t(IapConfig.titleEn, IapConfig.titleAr),
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  key: ValueKey('$prefix-close'),
+                  tooltip: t('Close', 'إغلاق'),
+                  onPressed: busy ? null : () => Navigator.pop(context, false),
+                  icon: const Icon(Icons.close, size: 28),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
             Text(
-              t(
-                'Nothing was unlocked. You can retry or continue for free.',
-                'لم تُفتح المزايا. يمكنك المحاولة مجددًا أو المتابعة مجانًا.',
+              widget.welcome
+                  ? t(
+                      'One-time welcome prices on the yearly and lifetime '
+                          'plans. All eight templates, no ads.',
+                      'أسعار ترحيبية لمرة واحدة على الخطتين السنوية '
+                          'ومدى الحياة. القوالب الثمانية كلها، بلا إعلانات.',
+                    )
+                  : t(IapConfig.benefitEn, IapConfig.benefitAr),
+              style: const TextStyle(fontSize: 17, height: 1.35),
+            ),
+            const SizedBox(height: 18),
+            for (final offer in widget.offers) planCard(offer),
+            if (_offer != null)
+              FilledButton(
+                key: ValueKey('$prefix-unlock'),
+                onPressed: busy ? null : () => action(_offer!.purchase),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(58),
+                  textStyle: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                child: Text(
+                  '${t('Unlock', 'افتح المزايا')} ${_offer!.priceLabel}',
+                ),
+              ),
+            if (widget.onRewardedUnlock != null) ...[
+              const SizedBox(height: 10),
+              FilledButton.tonalIcon(
+                key: const ValueKey('paywall-rewarded'),
+                onPressed: busy ? null : () => action(widget.onRewardedUnlock!),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(56),
+                  textStyle: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                icon: busy
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2.5),
+                      )
+                    : const Icon(Icons.play_circle_outline, size: 26),
+                label: Text(
+                  busy
+                      ? t('Loading ad...', 'جارٍ تحميل الإعلان...')
+                      : t(
+                          'Watch a video, unlock this template',
+                          'شاهد فيديو وافتح هذا القالب',
+                        ),
+                ),
+              ),
+            ],
+            if (failed) ...[
+              const SizedBox(height: 10),
+              Text(
+                t(
+                  'Nothing was unlocked. You can retry or continue for free.',
+                  'لم تُفتح المزايا. يمكنك المحاولة مجددًا أو المتابعة مجانًا.',
+                ),
+                style: TextStyle(
+                  fontSize: 16,
+                  color: theme.colorScheme.error,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+            if (_offer != null)
+              TextButton(
+                key: ValueKey('$prefix-restore'),
+                onPressed: busy ? null : () => action(_offer!.restore),
+                child: Text(
+                  t('Restore purchases', 'استعادة المشتريات'),
+                  style: const TextStyle(fontSize: 16),
+                ),
+              ),
+            TextButton(
+              key: ValueKey('$prefix-continue-free'),
+              onPressed: busy ? null : () => Navigator.pop(context, false),
+              child: Text(
+                t('Continue free', 'تابع مجانًا'),
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
-        ],
+            Wrap(
+              alignment: WrapAlignment.center,
+              children: [
+                TextButton(
+                  onPressed: () => launchUrl(
+                    Uri.parse(
+                      'https://roidnet.com/links/app-terms.html'
+                      '?utm_source=travel.packinglist',
+                    ),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  child: Text(t('Terms of Use (EULA)', 'شروط الاستخدام')),
+                ),
+                TextButton(
+                  onPressed: () => launchUrl(
+                    Uri.parse(
+                      'https://roidnet.com/links/app-privacy.html'
+                      '?utm_source=travel.packinglist',
+                    ),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  child: Text(t('Privacy policy', 'سياسة الخصوصية')),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

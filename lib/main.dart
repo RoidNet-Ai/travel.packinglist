@@ -27,6 +27,9 @@ const policyPrivacyUrl =
 const policyTermsUrl =
     'https://roidnet.com/links/app-terms.html?utm_source=travel.packinglist';
 
+/// Shown in Settings; kept in step with pubspec.yaml by a guard test.
+const appVersionLabel = '1.0.1';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Capture builds only: the store set is taken in the language of the listing
@@ -109,10 +112,69 @@ ThemeData packingTheme({required bool ar, bool dark = false}) {
     scaffoldBackgroundColor: dark ? null : const Color(0xFFEAF6FC),
   );
   final surface = base.scaffoldBackgroundColor;
+  final text = base.textTheme;
   return base.copyWith(
     appBarTheme: AppBarTheme(
       backgroundColor: surface,
       systemOverlayStyle: packingOverlay(surface),
+      titleTextStyle: text.titleLarge?.copyWith(
+        fontSize: 23,
+        fontWeight: FontWeight.w800,
+        color: base.colorScheme.onSurface,
+      ),
+    ),
+    // One step per screen, read at arm's length: large bold type and one
+    // big primary action, the same on every screen.
+    textTheme: text.copyWith(
+      headlineMedium: text.headlineMedium?.copyWith(
+        fontSize: 29,
+        fontWeight: FontWeight.w800,
+      ),
+      titleLarge: text.titleLarge?.copyWith(
+        fontSize: 24,
+        fontWeight: FontWeight.w800,
+      ),
+      titleMedium: text.titleMedium?.copyWith(
+        fontSize: 19,
+        fontWeight: FontWeight.w700,
+      ),
+      titleSmall: text.titleSmall?.copyWith(
+        fontSize: 17,
+        fontWeight: FontWeight.w700,
+      ),
+      bodyLarge: text.bodyLarge?.copyWith(fontSize: 17, height: 1.35),
+      bodyMedium: text.bodyMedium?.copyWith(fontSize: 16, height: 1.35),
+      labelLarge: text.labelLarge?.copyWith(
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(56),
+        textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(52),
+        textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+    ),
+    cardTheme: CardThemeData(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: base.colorScheme.outlineVariant),
+      ),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      height: 72,
+      labelTextStyle: WidgetStatePropertyAll(
+        text.labelMedium?.copyWith(fontSize: 13, fontWeight: FontWeight.w700),
+      ),
     ),
   );
 }
@@ -134,9 +196,13 @@ class PackingApp extends StatefulWidget {
     super.key,
     required this.model,
     this.storeOffers = const NoStoreOffers(),
+    this.rewardedShow,
   });
   final Packing model;
   final StoreOffers storeOffers;
+
+  /// Test seam for the rewarded ad; null runs the real AdMob unit.
+  final Future<bool> Function()? rewardedShow;
 
   @override
   State<PackingApp> createState() => _PackingAppState();
@@ -156,6 +222,7 @@ class _PackingAppState extends State<PackingApp> {
       model: widget.model,
       ar: ar,
       storeOffers: widget.storeOffers,
+      rewardedShow: widget.rewardedShow,
       changeLanguage: () async {
         setState(() => ar = !ar);
         await widget.model.prefs.setBool('arabic', ar);
@@ -171,17 +238,22 @@ class PackingHome extends StatefulWidget {
     required this.ar,
     required this.changeLanguage,
     required this.storeOffers,
+    this.rewardedShow,
   });
   final Packing model;
   final bool ar;
   final VoidCallback changeLanguage;
   final StoreOffers storeOffers;
+  final Future<bool> Function()? rewardedShow;
   @override
   State<PackingHome> createState() => _PackingHomeState();
 }
 
 class _PackingHomeState extends State<PackingHome> {
-  late final upgrade = UpgradePrompt(widget.storeOffers);
+  late final upgrade = UpgradePrompt(
+    widget.storeOffers,
+    isPro: () => ProStore.instance.pro,
+  );
   Packing get model => widget.model;
   String txt(String en, String ar) => widget.ar ? ar : en;
   late int stage = model.trip == null ? 0 : 4;
@@ -206,19 +278,133 @@ class _PackingHomeState extends State<PackingHome> {
   int get freeCount =>
       Trip.values.indexed.where((e) => tripUnlocked(e.$1)).length;
 
+  bool rewardedBusy = false;
+  String? rewardedMessage;
+  bool rewardedFailed = false;
+
+  Trip? get firstLocked {
+    for (final (i, trip) in Trip.values.indexed) {
+      if (!tripUnlocked(i)) return trip;
+    }
+    return null;
+  }
+
+  int get lockedCount => Trip.values.length - freeCount;
+
+  /// Watch one rewarded video, open one locked template, keep it open on
+  /// this device. Every failure path unlocks nothing (fail-closed).
+  Future<bool> unlockWithReward(Trip trip) async {
+    final earned = await (widget.rewardedShow ?? RewardedAdService.show)();
+    if (!earned) return false;
+    final next = rewardedTemplates..add(trip.name);
+    await model.prefs.setStringList('rewarded_templates', next.toList());
+    return true;
+  }
+
+  /// The visible rewarded entry: home, templates and the locked cards all
+  /// land here, before the free templates run out, with loading and
+  /// failure said out loud instead of a silent nothing.
+  Future<void> watchRewarded([Trip? trip]) async {
+    final target = trip ?? firstLocked;
+    if (target == null || rewardedBusy) return;
+    setState(() {
+      rewardedBusy = true;
+      rewardedMessage = null;
+      rewardedFailed = false;
+    });
+    final earned = await unlockWithReward(target);
+    if (!mounted) return;
+    setState(() {
+      rewardedBusy = false;
+      rewardedFailed = !earned;
+      rewardedMessage = earned
+          ? txt(
+              '${local(tripLabels[target]!, false)} is open now.',
+              'فُتح قالب «${local(tripLabels[target]!, true)}» الآن.',
+            )
+          : txt(
+              'The video did not finish, so nothing opened. Try again.',
+              'لم يكتمل الفيديو، فلم يُفتح شيء. حاول مجددًا.',
+            );
+    });
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(rewardedMessage!)));
+  }
+
   Future<void> openPaidTier(Trip trip) async {
     await upgrade.openLockedFeature(
       context,
       ar: widget.ar,
-      onRewardedUnlock: () async {
-        final earned = await RewardedAdService.show();
-        if (!earned) return false;
-        final next = rewardedTemplates..add(trip.name);
-        await model.prefs.setStringList('rewarded_templates', next.toList());
-        return true;
-      },
+      onRewardedUnlock: () => unlockWithReward(trip),
     );
     if (mounted) setState(() {});
+  }
+
+  /// The rewarded card, shown wherever templates are chosen or counted:
+  /// one clear button, its loading state, and its result underneath.
+  Widget rewardedCard() {
+    final theme = Theme.of(context);
+    if (ProStore.instance.pro || lockedCount == 0) {
+      return const SizedBox.shrink();
+    }
+    return Column(
+      key: const ValueKey('rewarded-card'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FilledButton.tonalIcon(
+          key: const ValueKey('rewarded-button'),
+          onPressed: rewardedBusy ? null : () => watchRewarded(),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(60),
+            textStyle: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          icon: rewardedBusy
+              ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                )
+              : const Icon(Icons.play_circle_outline, size: 28),
+          label: Text(
+            rewardedBusy
+                ? txt('Loading ad...', 'جارٍ تحميل الإعلان...')
+                : txt(
+                    'Watch a video, unlock a template',
+                    'شاهد فيديو وافتح قالبًا',
+                  ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          txt(
+            'One video opens one of the $lockedCount locked templates, '
+                'and it stays open.',
+            'فيديو واحد يفتح قالبًا من القوالب المقفلة '
+                '(${number(lockedCount)}) ويبقى مفتوحًا.',
+          ),
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 15, height: 1.3),
+        ),
+        if (rewardedMessage != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            rewardedMessage!,
+            key: const ValueKey('rewarded-message'),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: rewardedFailed
+                  ? theme.colorScheme.error
+                  : theme.colorScheme.primary,
+            ),
+          ),
+        ],
+      ],
+    );
   }
 
   bool searching = false, hidePacked = false;
@@ -234,15 +420,53 @@ class _PackingHomeState extends State<PackingHome> {
       txt('My list', 'قائمتي'),
       txt('Trip pass', 'بطاقة الرحلة'),
       txt('My trips', 'رحلاتي'),
+      txt('Settings', 'الإعدادات'),
     ][stage];
     return Scaffold(
-      // Collapses to nothing until an ad has loaded, so a build with ads off,
-      // unfilled or unconfigured leaves no empty box behind.
+      // The banner sits directly ABOVE the bottom navigation bar on every
+      // screen, never under or behind it and never over a button. It
+      // collapses to nothing until an ad has loaded, so a build with ads
+      // off, unfilled or unconfigured leaves no empty box behind.
       bottomNavigationBar: ListenableBuilder(
         listenable: ProStore.instance,
-        builder: (context, _) => ProStore.instance.pro
-            ? const SizedBox.shrink()
-            : const BannerAdBar(),
+        builder: (context, _) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (!ProStore.instance.pro)
+              const BannerAdBar(key: ValueKey('banner-ad')),
+            NavigationBar(
+              key: const ValueKey('main-nav'),
+              selectedIndex: navIndex,
+              onDestinationSelected: goNav,
+              destinations: [
+                NavigationDestination(
+                  key: const ValueKey('nav-home'),
+                  icon: const Icon(Icons.luggage_outlined),
+                  selectedIcon: const Icon(Icons.luggage),
+                  label: txt('Home', 'الرئيسية'),
+                ),
+                NavigationDestination(
+                  key: const ValueKey('nav-templates'),
+                  icon: const Icon(Icons.grid_view_outlined),
+                  selectedIcon: const Icon(Icons.grid_view),
+                  label: txt('Templates', 'القوالب'),
+                ),
+                NavigationDestination(
+                  key: const ValueKey('nav-trips'),
+                  icon: const Icon(Icons.card_travel_outlined),
+                  selectedIcon: const Icon(Icons.card_travel),
+                  label: txt('My trips', 'رحلاتي'),
+                ),
+                NavigationDestination(
+                  key: const ValueKey('nav-settings'),
+                  icon: const Icon(Icons.settings_outlined),
+                  selectedIcon: const Icon(Icons.settings),
+                  label: txt('Settings', 'الإعدادات'),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
       appBar: AppBar(
         title: Text(screen),
@@ -276,98 +500,311 @@ class _PackingHomeState extends State<PackingHome> {
         ],
       ),
       body: SafeArea(
-        child: switch (stage) {
-          0 => tripChoice(),
-          1 => travellers(),
-          2 => options(),
-          3 => checklist(),
-          5 => tripsScreen(),
-          _ => ticket(),
-        },
+        child: Column(
+          children: [
+            if (stage <= 4) stepHeader(),
+            Expanded(
+              child: switch (stage) {
+                0 => tripChoice(),
+                1 => travellers(),
+                2 => options(),
+                3 => checklist(),
+                5 => tripsScreen(),
+                6 => settingsScreen(),
+                _ => ticket(),
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget tripChoice() => ListView(
-    padding: const EdgeInsets.all(16),
-    children: [
-      if (model.trip != null)
-        OutlinedButton.icon(
-          onPressed: () => setState(() => stage = 4),
-          icon: const Icon(Icons.inventory_2_outlined),
-          label: Text(txt('Resume current list', 'متابعة القائمة الحالية')),
-        ),
-      if (model.trips.isNotEmpty)
-        OutlinedButton(
-          onPressed: () => setState(() => stage = 5),
-          child: Text(
-            txt(
-              'My trips (${model.trips.length})',
-              'رحلاتي (${number(model.trips.length)})',
+  int get navIndex => switch (stage) {
+    3 || 4 => 0,
+    5 => 2,
+    6 => 3,
+    _ => 1,
+  };
+
+  void goNav(int index) => setState(() {
+    stage = switch (index) {
+      0 => model.trip == null ? 0 : 4,
+      2 => 5,
+      3 => 6,
+      _ => 0,
+    };
+  });
+
+  /// Which of the three steps this screen is: choose the trip, review the
+  /// items, pack the bag. One step per screen, said at the top of each.
+  int get stepNumber => switch (stage) {
+    0 => 1,
+    1 || 2 => 2,
+    _ => 3,
+  };
+
+  Widget stepHeader() {
+    final theme = Theme.of(context);
+    final labels = [
+      txt('Choose the trip', 'اختر الرحلة'),
+      txt('Review the items', 'راجع العناصر'),
+      txt('Pack the bag', 'جهّز الحقيبة'),
+    ];
+    final current = stepNumber;
+    return Semantics(
+      key: const ValueKey('step-indicator'),
+      label: txt('Step $current of 3', 'الخطوة ${number(current)} من ٣'),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                for (var i = 0; i < 3; i++) ...[
+                  if (i > 0)
+                    Container(
+                      width: 28,
+                      height: 3,
+                      margin: const EdgeInsets.only(bottom: 22),
+                      color: i < current
+                          ? theme.colorScheme.primary
+                          : theme.colorScheme.outlineVariant,
+                    ),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CircleAvatar(
+                          radius: 17,
+                          backgroundColor: i < current
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.surfaceContainerHighest,
+                          foregroundColor: i < current
+                              ? theme.colorScheme.onPrimary
+                              : theme.colorScheme.onSurfaceVariant,
+                          child: i + 1 < current
+                              ? const Icon(Icons.check, size: 19)
+                              : Text(
+                                  number(i + 1),
+                                  textDirection: widget.ar
+                                      ? TextDirection.rtl
+                                      : TextDirection.ltr,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          labels[i],
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: i + 1 == current
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                            color: i + 1 == current
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
             ),
-          ),
-        ),
-      Text(
-        txt(
-          'Choose a template. You do not need to add a destination or sign in.',
-          'اختر نموذجًا. لا حاجة لإدخال وجهة أو تسجيل الدخول.',
+          ],
         ),
       ),
-      const SizedBox(height: 8),
-      Text(
-        txt(
-          '$freeCount of ${Trip.values.length} templates free, '
-              '${Trip.values.length - freeCount} locked',
-          'قوالب مجانية: ${number(freeCount)} من ${number(Trip.values.length)}'
-              '، ومقفلة: ${number(Trip.values.length - freeCount)}',
-        ),
-      ),
-      const SizedBox(height: 12),
-      for (final (i, trip) in Trip.values.indexed)
-        Card(
-          child: ListTile(
-            leading: Icon(
-              [
-                Icons.location_city,
-                Icons.beach_access_outlined,
-                Icons.ac_unit,
-                Icons.home_outlined,
-                Icons.groups_outlined,
-                Icons.luggage_outlined,
-                Icons.forest_outlined,
-                Icons.work_outline,
-              ][i],
-            ),
-            title: Text(local(tripLabels[trip]!, widget.ar)),
-            subtitle: Text(
-              tripUnlocked(i) ? txt('Free', 'مجاني') : txt('Locked', 'مقفل'),
-            ),
-            trailing: Icon(
-              tripUnlocked(i) ? Icons.chevron_right : Icons.lock_outline,
-            ),
-            onTap: () async {
-              if (!tripUnlocked(i)) {
-                await openPaidTier(trip);
-                return;
-              }
-              setState(() {
-                selected = trip;
-                stage = 1;
-              });
-            },
+    );
+  }
+
+  Widget tripChoice() {
+    final theme = Theme.of(context);
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        // The suitcase identity: one big card that says what this app does
+        // and the one thing to do on this screen.
+        Container(
+          key: const ValueKey('home-hero'),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFF075864),
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0E7C8C),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: const Icon(
+                  Icons.luggage_outlined,
+                  size: 38,
+                  color: Color(0xFFCDEFFF),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      txt(
+                        'Pack your bag, step by step',
+                        'جهّز حقيبتك خطوة بخطوة',
+                      ),
+                      style: const TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      txt(
+                        'Step 1: pick your trip. We build the list.',
+                        'الخطوة الأولى: اختر رحلتك، ونجهّز لك القائمة.',
+                      ),
+                      style: const TextStyle(
+                        fontSize: 15,
+                        color: Color(0xFFCDEFFF),
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
-    ],
-  );
+        const SizedBox(height: 12),
+        if (model.trip != null) ...[
+          FilledButton.icon(
+            key: const ValueKey('resume-trip'),
+            onPressed: () => setState(() => stage = 4),
+            icon: const Icon(Icons.inventory_2_outlined, size: 26),
+            label: Text(txt('Resume current list', 'متابعة القائمة الحالية')),
+          ),
+          const SizedBox(height: 14),
+        ],
+        // The free/locked counter, said plainly before any lock is met.
+        Row(
+          children: [
+            Icon(
+              Icons.lock_open_outlined,
+              size: 24,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                txt(
+                  '$freeCount of ${Trip.values.length} templates free, '
+                      '$lockedCount locked',
+                  'قوالب مجانية: ${number(freeCount)} من '
+                      '${number(Trip.values.length)}'
+                      '، ومقفلة: ${number(lockedCount)}',
+                ),
+                key: const ValueKey('free-counter'),
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        rewardedCard(),
+        const SizedBox(height: 12),
+        for (final (i, trip) in Trip.values.indexed)
+          Card(
+            margin: const EdgeInsets.only(bottom: 10),
+            child: ListTile(
+              key: ValueKey('template-${trip.name}'),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 6,
+              ),
+              leading: CircleAvatar(
+                radius: 25,
+                backgroundColor: tripUnlocked(i)
+                    ? theme.colorScheme.primaryContainer
+                    : theme.colorScheme.surfaceContainerHighest,
+                foregroundColor: tripUnlocked(i)
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.onSurfaceVariant,
+                child: Icon(
+                  [
+                    Icons.location_city,
+                    Icons.beach_access_outlined,
+                    Icons.ac_unit,
+                    Icons.home_outlined,
+                    Icons.groups_outlined,
+                    Icons.luggage_outlined,
+                    Icons.forest_outlined,
+                    Icons.work_outline,
+                  ][i],
+                  size: 28,
+                ),
+              ),
+              title: Text(
+                local(tripLabels[trip]!, widget.ar),
+                style: const TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              subtitle: Text(
+                tripUnlocked(i)
+                    ? txt('Free · tap to start', 'مجاني · اضغط للبدء')
+                    : txt(
+                        'Locked · video or Plus opens it',
+                        'مقفل · يفتحه فيديو أو بلس',
+                      ),
+                style: const TextStyle(fontSize: 15),
+              ),
+              trailing: Icon(
+                tripUnlocked(i) ? Icons.chevron_right : Icons.lock_outline,
+                size: 28,
+              ),
+              onTap: () async {
+                if (!tripUnlocked(i)) {
+                  await openPaidTier(trip);
+                  return;
+                }
+                setState(() {
+                  selected = trip;
+                  stage = 1;
+                });
+              },
+            ),
+          ),
+      ],
+    );
+  }
 
   Widget travellers() => step(
     [
       Text(
         txt(
-          'Give each person their own section. Shared items are listed once.',
-          'لكل مسافر قسمه الخاص، والأغراض المشتركة تُدرج مرة واحدة.',
+          'Step 2: who is travelling? Each person gets their own section.',
+          'الخطوة الثانية: من سيسافر؟ لكل مسافر قسمه الخاص.',
         ),
+        style: const TextStyle(fontSize: 18, height: 1.35),
       ),
+      const SizedBox(height: 8),
       counter(
         txt('Adults', 'البالغون'),
         adults,
@@ -387,7 +824,10 @@ class _PackingHomeState extends State<PackingHome> {
 
   Widget counter(String title, int n, ValueChanged<int> set, int min) => Card(
     child: ListTile(
-      title: Text(title),
+      title: Text(
+        title,
+        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+      ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -411,10 +851,12 @@ class _PackingHomeState extends State<PackingHome> {
     [
       Text(
         txt(
-          'Choose only what applies. No weather lookup.',
-          'اختر ما ينطبق فقط. لا نجلب توقعات الطقس.',
+          'Step 2: choose only what applies to this trip.',
+          'الخطوة الثانية: اختر ما ينطبق على هذه الرحلة فقط.',
         ),
+        style: const TextStyle(fontSize: 18, height: 1.35),
       ),
+      const SizedBox(height: 8),
       for (final (i, option) in Condition.values.indexed)
         CheckboxListTile(
           title: Text(
@@ -426,6 +868,7 @@ class _PackingHomeState extends State<PackingHome> {
               ][i],
               widget.ar,
             ),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
           ),
           value: conditions.contains(option),
           onChanged: (v) => setState(
@@ -468,7 +911,11 @@ class _PackingHomeState extends State<PackingHome> {
         padding: const EdgeInsets.all(16),
         child: SizedBox(
           width: double.infinity,
-          child: FilledButton(onPressed: next, child: Text(label)),
+          child: FilledButton(
+            key: const ValueKey('step-next'),
+            onPressed: next,
+            child: Text(label),
+          ),
         ),
       ),
     ],
@@ -545,163 +992,167 @@ class _PackingHomeState extends State<PackingHome> {
       stage = 3;
       bagFilter = null;
     });
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        Text(
-          txt('PACKING PASS', 'بطاقة تجهيز السفر'),
-          style: theme.textTheme.labelLarge?.copyWith(
-            color: theme.colorScheme.primary,
-            fontWeight: FontWeight.w700,
+    // A short screen: build it whole so every action is reachable by
+    // semantics and finders without a scroll first.
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            txt('PACKING PASS', 'بطاقة تجهيز السفر'),
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: theme.colorScheme.primary,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFF075864),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(Icons.flight_takeoff, color: Color(0xFFB8E4F9)),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        local(tripLabels[model.trip]!, widget.ar),
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: const Color(0xFFB8E4F9),
+          const SizedBox(height: 12),
+          Container(
+            decoration: BoxDecoration(
+              color: const Color(0xFF075864),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.flight_takeoff,
+                        color: Color(0xFFB8E4F9),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          local(tripLabels[model.trip]!, widget.ar),
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: const Color(0xFFB8E4F9),
+                          ),
                         ),
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    model.destination.isEmpty
+                        ? txt('Destination not set', 'الوجهة غير محددة')
+                        : model.destination,
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      color: Colors.white,
+                      height: 1.18,
+                      fontWeight: FontWeight.w700,
                     ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  model.destination.isEmpty
-                      ? txt('Destination not set', 'الوجهة غير محددة')
-                      : model.destination,
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    color: Colors.white,
-                    height: 1.18,
-                    fontWeight: FontWeight.w700,
                   ),
-                ),
-                TextButton(
-                  onPressed: editDestination,
-                  style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFFCDEFFF),
+                  TextButton(
+                    onPressed: editDestination,
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFFCDEFFF),
+                    ),
+                    child: Text(txt('Edit destination', 'تعديل الوجهة')),
                   ),
-                  child: Text(txt('Edit destination', 'تعديل الوجهة')),
-                ),
-                // A reviewer of a competitor could not find where to change
-                // the dates short of rebuilding the trip, so both legs say
-                // they are editable and the whole row opens the picker.
-                _DateRow(
-                  icon: Icons.flight_takeoff,
-                  label: txt('Departure', 'الذهاب'),
-                  value: dateLabel(model.depart),
-                  editHint: txt('Change', 'تعديل'),
-                  onTap: () => editDate(false),
-                ),
-                const SizedBox(height: 8),
-                // A percent sign and its number are a bidi pair, and the pair
-                // has to come out as the number then the sign when read right
-                // to left: "٠٪". Isolating it left to right with the sign
-                // first puts the sign on the left of the number on screen.
-                Text(
-                  widget.ar ? '${pct(percent)} جاهزة' : '$percent% packed',
-                  style: const TextStyle(color: Colors.white),
-                ),
-                const SizedBox(height: 8),
-                LinearProgressIndicator(
-                  value: total == 0 ? 0 : model.outgoing.length / total,
-                  color: const Color(0xFFB8E4F9),
-                  backgroundColor: const Color(0xFF377884),
-                  minHeight: 6,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  tripLine(),
-                  style: const TextStyle(color: Color(0xFFB8E4F9)),
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () => list(false),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFCDEFFF),
-                      foregroundColor: const Color(0xFF064856),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(4),
+                  // A reviewer of a competitor could not find where to change
+                  // the dates short of rebuilding the trip, so both legs say
+                  // they are editable and the whole row opens the picker.
+                  _DateRow(
+                    icon: Icons.flight_takeoff,
+                    label: txt('Departure', 'الذهاب'),
+                    value: dateLabel(model.depart),
+                    editHint: txt('Change', 'تعديل'),
+                    onTap: () => editDate(false),
+                  ),
+                  const SizedBox(height: 8),
+                  // A percent sign and its number are a bidi pair, and the pair
+                  // has to come out as the number then the sign when read right
+                  // to left: "٠٪". Isolating it left to right with the sign
+                  // first puts the sign on the left of the number on screen.
+                  Text(
+                    widget.ar ? '${pct(percent)} جاهزة' : '$percent% packed',
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                  const SizedBox(height: 8),
+                  LinearProgressIndicator(
+                    value: total == 0 ? 0 : model.outgoing.length / total,
+                    color: const Color(0xFFB8E4F9),
+                    backgroundColor: const Color(0xFF377884),
+                    minHeight: 6,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    tripLine(),
+                    style: const TextStyle(color: Color(0xFFB8E4F9)),
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () => list(false),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFCDEFFF),
+                        foregroundColor: const Color(0xFF064856),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                      child: Text(
+                        txt('Open departure list', 'افتح قائمة الذهاب'),
                       ),
                     ),
-                    child: Text(
-                      txt('Open departure list', 'افتح قائمة الذهاب'),
-                    ),
                   ),
-                ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          LayoutBuilder(
+            builder: (context, size) => Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (var i = 0; i < (size.maxWidth / 12).floor(); i++)
+                  Container(
+                    width: 6,
+                    height: 1,
+                    color: theme.colorScheme.outline,
+                  ),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 14),
-        LayoutBuilder(
-          builder: (context, size) => Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (var i = 0; i < (size.maxWidth / 12).floor(); i++)
-                Container(
-                  width: 6,
-                  height: 1,
-                  color: theme.colorScheme.outline,
-                ),
-            ],
+          const SizedBox(height: 12),
+          _DateRow(
+            icon: Icons.flight_land,
+            label: txt('Return leg', 'رحلة العودة'),
+            value: dateLabel(model.arrival),
+            editHint: txt('Change', 'تعديل'),
+            onTap: () => editDate(true),
+            dark: false,
           ),
-        ),
-        const SizedBox(height: 12),
-        _DateRow(
-          icon: Icons.flight_land,
-          label: txt('Return leg', 'رحلة العودة'),
-          value: dateLabel(model.arrival),
-          editHint: txt('Change', 'تعديل'),
-          onTap: () => editDate(true),
-          dark: false,
-        ),
-        const SizedBox(height: 12),
-        bagSummary(),
-        const SizedBox(height: 12),
-        OutlinedButton(
-          onPressed: () => list(true),
-          style: OutlinedButton.styleFrom(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(4),
+          const SizedBox(height: 12),
+          bagSummary(),
+          const SizedBox(height: 12),
+          OutlinedButton(
+            onPressed: () => list(true),
+            style: OutlinedButton.styleFrom(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(4),
+              ),
             ),
+            child: Text(txt('Open return list', 'افتح قائمة العودة')),
           ),
-          child: Text(txt('Open return list', 'افتح قائمة العودة')),
-        ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            TextButton(
-              onPressed: () => setState(() => stage = 5),
-              child: Text(txt('My trips', 'رحلاتي')),
-            ),
-            TextButton(
+          const SizedBox(height: 12),
+          rewardedCard(),
+          // My trips lives in the bottom bar now; only starting over stays.
+          Center(
+            child: TextButton(
               onPressed: () => setState(() {
                 selected = null;
                 stage = 0;
               }),
               child: Text(txt('New trip', 'رحلة جديدة')),
             ),
-          ],
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -1054,6 +1505,19 @@ class _PackingHomeState extends State<PackingHome> {
                   '${items.where((i) => checks.contains(i.id)).length} of ${items.length} checked',
                   'تم تجهيز ${number(items.where((i) => checks.contains(i.id)).length)} من أصل ${number(items.length)}',
                 ),
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 8),
+              LinearProgressIndicator(
+                value: items.isEmpty
+                    ? 0
+                    : items.where((i) => checks.contains(i.id)).length /
+                          items.length,
+                minHeight: 8,
+                borderRadius: BorderRadius.circular(4),
               ),
               const SizedBox(height: 10),
               SegmentedButton<bool>(
@@ -1745,6 +2209,111 @@ class _PackingHomeState extends State<PackingHome> {
       );
     },
   );
+
+  Widget settingsScreen() {
+    final theme = Theme.of(context);
+    Widget tile({
+      required Key key,
+      required IconData icon,
+      required String title,
+      String? subtitle,
+      required VoidCallback onTap,
+    }) => Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: ListTile(
+        key: key,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: Icon(icon, size: 30, color: theme.colorScheme.primary),
+        title: Text(
+          title,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+        ),
+        subtitle: subtitle == null
+            ? null
+            : Text(subtitle, style: const TextStyle(fontSize: 15)),
+        trailing: const Icon(Icons.chevron_right, size: 26),
+        onTap: onTap,
+      ),
+    );
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        tile(
+          key: const ValueKey('settings-language'),
+          icon: Icons.translate,
+          title: txt('Language', 'اللغة'),
+          subtitle: txt('English', 'العربية'),
+          onTap: widget.changeLanguage,
+        ),
+        if (!ProStore.instance.pro)
+          tile(
+            key: const ValueKey('settings-upgrade'),
+            icon: Icons.workspace_premium_outlined,
+            title: txt(IapConfig.titleEn, IapConfig.titleAr),
+            subtitle: txt(
+              'All eight templates, no ads',
+              'القوالب الثمانية كلها، بلا إعلانات',
+            ),
+            onTap: () async {
+              await upgrade.openLockedFeature(context, ar: widget.ar);
+              if (mounted) setState(() {});
+            },
+          ),
+        tile(
+          key: const ValueKey('settings-restore'),
+          icon: Icons.restore_outlined,
+          title: txt('Restore purchases', 'استعادة المشتريات'),
+          onTap: () async {
+            final ok = await ProStore.instance.restore();
+            if (!mounted) return;
+            setState(() {});
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  ok
+                      ? txt('Purchases restored.', 'تمت استعادة المشتريات.')
+                      : txt(
+                          'No purchase found to restore.',
+                          'لا توجد عملية شراء لاستعادتها.',
+                        ),
+                ),
+              ),
+            );
+          },
+        ),
+        tile(
+          key: const ValueKey('settings-privacy'),
+          icon: Icons.privacy_tip_outlined,
+          title: txt('Privacy policy', 'سياسة الخصوصية'),
+          onTap: () => launchUrl(
+            Uri.parse(policyPrivacyUrl),
+            mode: LaunchMode.externalApplication,
+          ),
+        ),
+        tile(
+          key: const ValueKey('settings-terms'),
+          icon: Icons.description_outlined,
+          title: txt('Terms of Use (EULA)', 'شروط الاستخدام'),
+          onTap: () => launchUrl(
+            Uri.parse(policyTermsUrl),
+            mode: LaunchMode.externalApplication,
+          ),
+        ),
+        tile(
+          key: const ValueKey('settings-about'),
+          icon: Icons.info_outline,
+          title: txt('About', 'حول التطبيق'),
+          onTap: about,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          txt('Version $appVersionLabel', 'الإصدار ١.٠.١'),
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium,
+        ),
+      ],
+    );
+  }
 
   Future<void> about() => showDialog<void>(
     context: context,
