@@ -153,7 +153,7 @@ def new_edit():
 def commit(edit):
     st, data = http("POST",
                     f"{BASE}/applications/{PKG}/edits/{edit}:commit"
-                    "?changesNotSentForReview=true", {})
+                    "", {})
     print("COMMIT", st, json.dumps(data)[:200] if st >= 400 else "ok")
     return st < 400
 
