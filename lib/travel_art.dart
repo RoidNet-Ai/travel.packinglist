@@ -18,9 +18,9 @@ class TravelScenePainter extends CustomPainter {
     final h = size.height;
 
     // Sun with a soft halo, top corner.
-    final sun = Offset(w * 0.86, h * 0.24);
-    canvas.drawCircle(sun, h * 0.30, Paint()..color = const Color(0x33FFC24B));
-    canvas.drawCircle(sun, h * 0.16, Paint()..color = const Color(0xFFFFC24B));
+    final sun = Offset(w * (compact ? 0.10 : 0.86), h * 0.24);
+    canvas.drawCircle(sun, h * (compact ? 0.18 : 0.30), Paint()..color = const Color(0x33FFC24B));
+    canvas.drawCircle(sun, h * (compact ? 0.09 : 0.16), Paint()..color = const Color(0xCCFFC24B));
 
     // Clouds: overlapping ellipses, low alpha so text stays readable.
     final cloud = Paint()..color = const Color(0x2EFFFFFF);
@@ -62,7 +62,7 @@ class TravelScenePainter extends CustomPainter {
     }
 
     // The plane at the end of the path, tilted along its direction.
-    _plane(canvas, end + Offset(w * 0.045, -h * 0.02), h * 0.30, -0.5);
+    _plane(canvas, compact ? Offset(w * 0.16, h * 0.20) : end + Offset(w * 0.045, -h * 0.02), h * (compact ? 0.16 : 0.30), -0.5);
 
     if (!compact) {
       // Two suitcases along the bottom edge, behind the text block.
