@@ -79,20 +79,20 @@ shot 01-templates; dump_ui 01
 # 2. Short city break, then through the travellers step to the trip pass.
 tap_text 'Short city break' 540 900 5
 shot 02-travellers; dump_ui 02
-tap_text '^Next$' 540 1120 5
+tap_text '^Next$' 540 2232 5
 shot 03-conditions; dump_ui 03
 # The conditions step ends in "Make my list"; the button sits above the ad
 # banner, so it is found by its own text rather than tapped by guesswork.
-tap_text 'Make my list' 540 1120 6
+tap_text 'Make my list' 540 2232 6
 shot 04-pass-empty; dump_ui 04
 
 # 3. A real destination, typed on the device keyboard.
-tap_text 'Edit destination' 200 430 4
+tap_text 'Edit destination' 300 560 4
 dump_ui 04-dialog
 adb shell input text "Istanbul" || true
 sleep 2
 shot 05-dialog-typed
-tap_text '^Save$' 800 1400 4
+tap_text '^Save$' 800 1500 4
 shot 06-pass; dump_ui 06
 
 # 4. Suitcase, with items ticked.
