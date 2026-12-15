@@ -9,10 +9,17 @@ import 'iap_config.dart';
 abstract interface class StoreOffers {
   Future<UpgradeOffer?> find(String productId);
   Future<List<UpgradeOffer>> findAll();
+
+  /// True when a real store is wired (SDK key present). Only then does
+  /// an empty offer list deserve an unavailable + Retry sheet; a build
+  /// with no store at all stays silent.
+  bool get configured;
 }
 
 class NoStoreOffers implements StoreOffers {
   const NoStoreOffers();
+  @override
+  bool get configured => false;
   @override
   Future<UpgradeOffer?> find(String productId) async => null;
   @override
@@ -97,6 +104,9 @@ class UpgradePrompt {
       _checking = false;
     }
     if (!context.mounted || _pro) return;
+    if (offers.isEmpty && !store.configured && onRewardedUnlock == null) {
+      return;
+    }
     if (ModalRoute.of(context)?.isCurrent != true) return;
     final regular = [
       for (final offer in offers)

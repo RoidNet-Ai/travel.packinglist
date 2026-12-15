@@ -9,6 +9,9 @@ class RevenueCatOffers implements StoreOffers {
   const RevenueCatOffers();
 
   @override
+  bool get configured => ProStore.instance.configured;
+
+  @override
   Future<UpgradeOffer?> find(String productId) async {
     final store = ProStore.instance;
     if (!store.configured) return null;

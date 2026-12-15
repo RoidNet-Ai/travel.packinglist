@@ -5,6 +5,8 @@ import 'package:travel_packinglist/upgrade/iap_config.dart';
 import 'package:travel_packinglist/upgrade/upgrade_screen.dart';
 
 class TestOffers implements StoreOffers {
+  @override
+  bool get configured => true;
   TestOffers(this.result);
   final UpgradeOffer? result;
   int reads = 0;
