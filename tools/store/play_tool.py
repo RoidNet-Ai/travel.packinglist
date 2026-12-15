@@ -260,7 +260,7 @@ def products():
             if pid in have_otps:
                 st, data = http(
                     "PATCH",
-                    f"{BASE}/applications/{PKG}/oneTimeProducts/{pid}"
+                    f"{BASE}/applications/{PKG}/monetization/oneTimeProducts/{pid}"
                     "?updateMask=listings,purchaseOptions&regionsVersion.version={rver}",
                     body)
                 print("OTP_PATCH", pid, st,
@@ -268,7 +268,7 @@ def products():
             else:
                 st, data = http(
                     "POST",
-                    f"{BASE}/applications/{PKG}/oneTimeProducts"
+                    f"{BASE}/applications/{PKG}/monetization/oneTimeProducts"
                     f"?productId={pid}", body)
                 print("OTP_CREATE", pid, st,
                       json.dumps(data)[:300] if st >= 400 else usd)
