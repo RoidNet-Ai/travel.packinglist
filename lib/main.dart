@@ -32,7 +32,10 @@ Future<void> main() async {
   // it goes into. This app keeps its own Arabic switch, so the capture build
   // sets the same preference the reader would set in the app.
   if (const bool.fromEnvironment('CAPTURE_MODE')) {
-    const captureLocale = String.fromEnvironment('CAPTURE_LOCALE', defaultValue: 'en');
+    const captureLocale = String.fromEnvironment(
+      'CAPTURE_LOCALE',
+      defaultValue: 'en',
+    );
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('arabic', captureLocale == 'ar');
     // A trip, not a blank one: a frame may not say "Destination not set" over
