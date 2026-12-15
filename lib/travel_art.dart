@@ -188,9 +188,6 @@ class TravelHero extends StatelessWidget {
   final Widget child;
   final bool compact;
 
-  /// Mirrors the scene so art stays opposite the text in RTL.
-  final bool rtl;
-
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
