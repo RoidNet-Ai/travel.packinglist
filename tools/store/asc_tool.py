@@ -156,7 +156,7 @@ def state():
         for s in subs.get("data", []):
             print("SUB", s["attributes"].get("productId"),
                   s["attributes"].get("state"))
-    st, iaps = http("GET", f"/v2/apps/{aid}/inAppPurchases?limit=50")
+    st, iaps = http("GET", f"/v2/apps/{aid}/inAppPurchases?limit=200")
     for i in iaps.get("data", []):
         print("IAP", i["attributes"].get("productId"),
               i["attributes"].get("state"))
@@ -164,14 +164,35 @@ def state():
 
 
 def price_point(path, usd):
-    st, data = http(
-        "GET", f"{path}?filter[territory]=USA&limit=200")
-    for p in data.get("data", []):
-        if p["attributes"].get("customerPrice") == usd:
-            return p["id"]
-    print("PRICE_POINT_NOT_FOUND", path, usd, st,
-          [p["attributes"].get("customerPrice") for p in data.get("data", [])][:20])
+    url = f"{path}?filter[territory]=USA&limit=200"
+    seen = []
+    for _ in range(10):
+        st, data = http("GET", url)
+        for p in data.get("data", []):
+            seen.append(p["attributes"].get("customerPrice"))
+            if p["attributes"].get("customerPrice") == usd:
+                return p["id"]
+        nxt = (data.get("links") or {}).get("next")
+        if not nxt:
+            break
+        url = nxt.replace("https://api.appstoreconnect.apple.com", "")
+    print("PRICE_POINT_NOT_FOUND", path, usd, seen[:5], seen[-5:])
     return None
+
+
+def sub_availability(sid, pid):
+    st, terr = http("GET", "/v1/territories?limit=200")
+    tids = [t["id"] for t in terr.get("data", [])]
+    st, data = http("POST", "/v1/subscriptionAvailabilities", {"data": {
+        "type": "subscriptionAvailabilities",
+        "attributes": {"availableInNewTerritories": True},
+        "relationships": {
+            "subscription": {"data": {"type": "subscriptions", "id": sid}},
+            "availableTerritories": {"data": [
+                {"type": "territories", "id": t} for t in tids]},
+        }}})
+    print("SUB_AVAILABILITY", pid, st, len(tids),
+          json.dumps(data)[:200] if st >= 400 else "ok")
 
 
 def products():
@@ -240,6 +261,7 @@ def products():
                                                        "id": sid}}}}})
                 print("SUB_LOC", pid, locale, st,
                       json.dumps(data)[:200] if st >= 400 else "ok")
+        sub_availability(sid, pid)
         pp = price_point(f"/v1/subscriptions/{sid}/pricePoints", usd)
         if pp:
             st, data = http("POST", "/v1/subscriptionPrices", {"data": {
@@ -280,7 +302,7 @@ def products():
                     break
             else:
                 print("SUB_PRICES_ALL", pid, len(eq) + 1)
-    st, iaps = http("GET", f"/v2/apps/{aid}/inAppPurchases?limit=50")
+    st, iaps = http("GET", f"/v2/apps/{aid}/inAppPurchases?limit=200")
     have_iaps = {i["attributes"]["productId"]: i for i in iaps.get("data", [])}
     for pid, (usd, en, ar) in IAPS.items():
         iap = have_iaps.get(pid)
