@@ -7,6 +7,10 @@ abstract final class IapConfig {
   static const yearlyId = 'pro_yearly';
   static const yearlyDiscountId = 'pro_yrdisc';
   static const lifetimeId = 'pro_lifetime';
+
+  /// App Store id for the same lifetime plan: pro_lifetime was already
+  /// used by a removed IAP there and Apple never releases product ids.
+  static const lifetimeIosId = 'pro_lifetime_pack';
   static const lifetimeDiscountId = 'pro_lifetime_discount';
   static const entitlementId = 'pro';
 
@@ -18,6 +22,7 @@ abstract final class IapConfig {
     yearlyId,
     yearlyDiscountId,
     lifetimeId,
+    lifetimeIosId,
     lifetimeDiscountId,
   ];
 

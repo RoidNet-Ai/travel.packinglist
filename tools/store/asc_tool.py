@@ -26,7 +26,7 @@ SUBS = {  # product id -> (period, USD, en name, ar name)
     "pro_yrdisc": ("ONE_YEAR", "14.99", "Plus Yearly Offer", "بلس سنوي مخفّض"),
 }
 IAPS = {
-    "pro_lifetime": ("39.99", "Plus Lifetime", "بلس مدى الحياة"),
+    "pro_lifetime_pack": ("39.99", "Plus Lifetime", "بلس مدى الحياة"),
     "pro_lifetime_discount": ("29.99", "Plus Lifetime Offer",
                               "بلس مدى الحياة مخفّض"),
 }
