@@ -8,12 +8,12 @@ Default language on both stores: English (United States). Arabic is an additiona
 
 | Field | Value | Characters |
 | --- | --- | --- |
-| App name, en-US (limit 30) | `Packing List for Every Trip` | 27 / 30 |
-| Short description, en-US (limit 80) | `Offline packing lists for family trips, by bag and by traveller.` | 64 / 80 |
-| Full description, en-US (limit 4,000) | `fastlane/metadata/android/en-US/full_description.txt` | 1174 / 4,000 |
-| App name, ar (limit 30) | `قائمة التجهيز لكل رحلة` | 22 / 30 |
-| Short description, ar (limit 80) | `قوائم تجهيز بلا إنترنت لرحلات العائلة، لكل حقيبة ولكل مسافر.` | 60 / 80 |
-| Full description, ar (limit 4,000) | `fastlane/metadata/android/ar/full_description.txt` | 998 / 4,000 |
+| App name, en-US (limit 30) | `Travel Packing List: Checklist` | 30 / 30 |
+| Short description, en-US (limit 80) | `Travel Packing List: sort items by bag and traveler, then check them off.` | 73 / 80 |
+| Full description, en-US (limit 4,000) | `fastlane/metadata/android/en-US/full_description.txt` | 3298 / 4,000 |
+| App name, ar (limit 30) | `قائمة تجهيز السفر لكل حقيبة` | 27 / 30 |
+| Short description, ar (limit 80) | `قائمة تجهيز السفر: رتّب الأغراض بحسب الحقائب والمسافرين وعلّم ما حزمته.` | 71 / 80 |
+| Full description, ar (limit 4,000) | `fastlane/metadata/android/ar/full_description.txt` | 2523 / 4,000 |
 | Category | Travel & Local |  |
 | Contains ads | yes. Every ad answer on both stores is the ads-on set (see `docs/store/store-forms.md`) |  |
 | In-app purchases | **no**. No billing code in this app. |  |

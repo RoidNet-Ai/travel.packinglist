@@ -1,1 +1,1 @@
-Offline packing lists for family trips, by bag and by traveller.
+Travel Packing List: sort items by bag and traveler, then check them off.
