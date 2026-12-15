@@ -260,7 +260,7 @@ def products():
             if pid in have_otps:
                 st, data = http(
                     "PATCH",
-                    f"{BASE}/applications/{PKG}/oneTimeProducts/{pid}"
+                    f"{BASE}/applications/{PKG}/onetimeproducts/{pid}"
                     f"?updateMask=listings,purchaseOptions&regionsVersion.version={rver}",
                     body)
                 print("OTP_PATCH", pid, st,
@@ -268,7 +268,7 @@ def products():
             else:
                 st, data = http(
                     "PATCH",
-                    f"{BASE}/applications/{PKG}/oneTimeProducts/{pid}"
+                    f"{BASE}/applications/{PKG}/onetimeproducts/{pid}"
                     f"?updateMask=listings,purchaseOptions&allowMissing=true"
                     f"&regionsVersion.version={rver}", body)
                 print("OTP_CREATE", pid, st,
