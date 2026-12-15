@@ -20,8 +20,11 @@ abstract final class RewardedAdService {
       request: AdRequest(nonPersonalizedAds: AdConfig.nonPersonalized),
       rewardedAdLoadCallback: RewardedAdLoadCallback(
         onAdLoaded: (ad) {
+          debugPrint('${AdsInit.logTag}: rewarded loaded');
           var earned = false;
           ad.fullScreenContentCallback = FullScreenContentCallback(
+            onAdShowedFullScreenContent: (_) =>
+                debugPrint('${AdsInit.logTag}: rewarded shown'),
             onAdDismissedFullScreenContent: (ad) {
               ad.dispose();
               if (!done.isCompleted) done.complete(earned);

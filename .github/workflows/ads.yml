@@ -15,7 +15,8 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'lib/core/ads/**'
+      - 'lib/ads/**'
+      - 'lib/main.dart'
       - 'test/ads_wiring_test.dart'
       - 'android/gradle.properties'
       - 'android/app/build.gradle.kts'

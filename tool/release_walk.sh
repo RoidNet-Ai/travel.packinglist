@@ -43,6 +43,11 @@ PY
   if [ -n "${x:-}" ]; then adb shell input tap "$x" "$y"; echo "TAP $1 $x $y"; else echo "TAP_MISS $1"; MISSES=$((MISSES+1)); fi
   sleep 3
 }
+# Launcher proof first: the real suitcase icon must be what the user
+# sees on the home screen / app drawer, never the default Flutter mark.
+adb shell input keyevent HOME; sleep 2; shot 00-launcher
+adb shell input swipe 540 2200 540 900 300; sleep 2; shot 00b-app-drawer
+adb shell input keyevent HOME; sleep 1
 launch; sleep 14; shot 01-home
 # Step 1 must name itself, count the free templates and show the rewarded
 # entry before anything is exhausted; the banner sits above the bottom bar
@@ -83,11 +88,32 @@ else
 fi
 shot 13-home-again
 adb shell am force-stop "$PKG"; launch; sleep 6; shot 14-relaunch
+# --- Ads proof (non-fatal evidence; the coordinator reads the frames) ---
+# Native: templates tab (Arabic RTL: second from right), scroll to the
+# labelled native card inside the list.
+adb shell input tap 675 2242; sleep 3
+adb shell input swipe 540 1700 540 600 300; sleep 4; shot 15-native-templates
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+adb pull /sdcard/ui.xml "$OUT/ui-native.xml" >/dev/null 2>&1
+if grep -q "إعلان" "$OUT/ui-native.xml"; then echo "NATIVE_LABEL_SEEN"; else echo "NATIVE_LABEL_NOT_SEEN"; fi
+# Interstitial at a natural break: home (pass) -> New trip.
+adb shell input tap 945 2242; sleep 3; shot 16-pass-before-break
+tap_text "رحلة جديدة"; sleep 6; shot 17-interstitial
+adb shell input keyevent BACK; sleep 3; shot 18-after-interstitial
+if ! adb shell dumpsys window | grep -q "mCurrentFocus.*$PKG"; then launch; sleep 5; shot 18b-relaunched; fi
+# App-open on a warm return: background for over 30s, then relaunch.
+adb shell input keyevent HOME; sleep 35
+launch; sleep 6; shot 19-appopen
+adb shell input keyevent BACK; sleep 3; shot 20-final
+if ! adb shell dumpsys window | grep -q "mCurrentFocus.*$PKG"; then launch; sleep 5; shot 20b-final-relaunched; fi
+for kind in "banner loaded" "native loaded" "interstitial shown" "appopen shown" "rewarded loaded"; do
+  if adb logcat -d | grep -q "AdsInit: $kind"; then echo "ADS_PROOF $kind"; else echo "ADS_NOT_PROVEN $kind"; fi
+done
 adb logcat -d > "$OUT/logcat.txt" || true
 if grep -E "FATAL EXCEPTION|AndroidRuntime.*$PKG" "$OUT/logcat.txt" | grep -vE "AdsInit|UiAutomation"; then
   echo "RESULT fatal_found"; exit 1
 fi
-grep -E "AdsInit:" "$OUT/logcat.txt" | tail -3 || true
+grep -E "AdsInit:" "$OUT/logcat.txt" | tail -20 || true
 echo "TAP_MISSES $MISSES"
 if [ "$MISSES" -gt 0 ]; then echo "RESULT tap_miss"; exit 1; fi
 echo "RESULT release_walk_ok"

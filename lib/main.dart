@@ -10,10 +10,14 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'app_config.dart';
 import 'packing.dart';
 import 'templates.dart';
+import 'travel_art.dart';
 import 'ads/ads_init.dart';
 import 'ads/banner_ad_bar.dart';
+import 'ads/fullscreen_ads.dart';
+import 'ads/native_ad_card.dart';
 import 'ads/rewarded_ad.dart';
 import 'upgrade/iap_config.dart';
 import 'upgrade/pro_store.dart';
@@ -28,7 +32,7 @@ const policyTermsUrl =
     'https://roidnet.com/links/app-terms.html?utm_source=travel.packinglist';
 
 /// Shown in Settings; kept in step with pubspec.yaml by a guard test.
-const appVersionLabel = '1.0.1';
+const appVersionLabel = '1.0.2';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -406,6 +410,37 @@ class _PackingHomeState extends State<PackingHome> {
   }
 
   bool searching = false, hidePacked = false;
+
+  /// Items ticked since entering the checklist; leaving after real work
+  /// is a natural break where a capped interstitial may show.
+  int checksThisVisit = 0;
+
+  late final AdsLifecycleObserver _adsLifecycle = AdsLifecycleObserver(
+    onboardingDone: () => model.trip != null,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _adsLifecycle.attach();
+    // Preload the full-screen formats beside the first frame; each waits
+    // for consent/SDK readiness itself and stays silent if ads are off.
+    FullScreenAds.preloadAll();
+  }
+
+  @override
+  void dispose() {
+    _adsLifecycle.detach();
+    super.dispose();
+  }
+
+  /// A natural break: capped interstitial, never over the paywall (this
+  /// is only called from list/trip transitions), never for Pro.
+  void naturalBreak(String reason) {
+    if (ProStore.instance.pro) return;
+    unawaited(FullScreenAds.maybeShowInterstitial(reason));
+  }
+
   Bag? bagFilter;
   String query = '';
 
@@ -469,7 +504,13 @@ class _PackingHomeState extends State<PackingHome> {
       appBar: AppBar(
         title: Text(screen),
         leading: stage == 3 || stage == 5
-            ? BackButton(onPressed: () => setState(() => stage = 4))
+            ? BackButton(
+                onPressed: () {
+                  final worked = stage == 3 && checksThisVisit >= 3;
+                  setState(() => stage = 4);
+                  if (worked) naturalBreak('left-checklist');
+                },
+              )
             : stage > 0 && stage < 3
             ? BackButton(onPressed: () => setState(() => stage--))
             : null,
@@ -502,15 +543,34 @@ class _PackingHomeState extends State<PackingHome> {
           children: [
             if (stage <= 4) stepHeader(),
             Expanded(
-              child: switch (stage) {
-                0 => tripChoice(),
-                1 => travellers(),
-                2 => options(),
-                3 => checklist(),
-                5 => tripsScreen(),
-                6 => settingsScreen(),
-                _ => ticket(),
-              },
+              // A light fade/slide between steps: lively, but the step
+              // itself stays one screen with one big action.
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 280),
+                switchInCurve: Curves.easeOut,
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0.04, 0),
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: child,
+                  ),
+                ),
+                child: KeyedSubtree(
+                  key: ValueKey('stage-$stage'),
+                  child: switch (stage) {
+                    0 => tripChoice(),
+                    1 => travellers(),
+                    2 => options(),
+                    3 => checklist(),
+                    5 => tripsScreen(),
+                    6 => settingsScreen(),
+                    _ => ticket(),
+                  },
+                ),
+              ),
             ),
           ],
         ),
@@ -628,63 +688,61 @@ class _PackingHomeState extends State<PackingHome> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        // The suitcase identity: one big card that says what this app does
-        // and the one thing to do on this screen.
-        Container(
+        // The suitcase identity: a painted sky with plane, dotted route
+        // and suitcases behind the one thing to do on this screen.
+        TravelHero(
           key: const ValueKey('home-hero'),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: const Color(0xFF075864),
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0E7C8C),
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: const Icon(
-                  Icons.luggage_outlined,
-                  size: 38,
-                  color: Color(0xFFCDEFFF),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      txt(
-                        'Pack your bag, step by step',
-                        'جهّز حقيبتك خطوة بخطوة',
-                      ),
-                      style: const TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                        height: 1.2,
-                      ),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 72, 14),
+            child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0E7C8C),
+                      borderRadius: BorderRadius.circular(18),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      txt(
-                        'Step 1: pick your trip. We build the list.',
-                        'الخطوة الأولى: اختر رحلتك، ونجهّز لك القائمة.',
-                      ),
-                      style: const TextStyle(
-                        fontSize: 15,
-                        color: Color(0xFFCDEFFF),
-                        height: 1.3,
-                      ),
+                    child: const Icon(
+                      Icons.luggage_outlined,
+                      size: 38,
+                      color: Color(0xFFCDEFFF),
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          txt(
+                            'Pack your bag, step by step',
+                            'جهّز حقيبتك خطوة بخطوة',
+                          ),
+                          style: const TextStyle(
+                            fontSize: 21,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                            height: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          txt(
+                            'Step 1: pick your trip. We build the list.',
+                            'الخطوة الأولى: اختر رحلتك، ونجهّز لك القائمة.',
+                          ),
+                          style: const TextStyle(
+                            fontSize: 15,
+                            color: Color(0xFFCDEFFF),
+                            height: 1.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
         ),
         const SizedBox(height: 12),
         if (model.trip != null) ...[
@@ -726,7 +784,7 @@ class _PackingHomeState extends State<PackingHome> {
         const SizedBox(height: 12),
         rewardedCard(),
         const SizedBox(height: 12),
-        for (final (i, trip) in Trip.values.indexed)
+        for (final (i, trip) in Trip.values.indexed) ...[
           Card(
             margin: const EdgeInsets.only(bottom: 10),
             child: ListTile(
@@ -789,6 +847,10 @@ class _PackingHomeState extends State<PackingHome> {
               },
             ),
           ),
+          // One labelled native ad inside the list, clear of the cards;
+          // collapses to nothing until loaded, gone for Pro.
+          if (i == 3) NativeAdCard(label: txt('Ad', 'إعلان')),
+        ],
       ],
     );
   }
@@ -989,6 +1051,7 @@ class _PackingHomeState extends State<PackingHome> {
       back = returning;
       stage = 3;
       bagFilter = null;
+      checksThisVisit = 0;
     });
     // A short screen: build it whole so every action is reachable by
     // semantics and finders without a scroll first.
@@ -1005,11 +1068,9 @@ class _PackingHomeState extends State<PackingHome> {
             ),
           ),
           const SizedBox(height: 12),
-          Container(
-            decoration: BoxDecoration(
-              color: const Color(0xFF075864),
-              borderRadius: BorderRadius.circular(6),
-            ),
+          TravelHero(
+            key: const ValueKey('trip-pass-card'),
+            compact: true,
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
@@ -1142,10 +1203,13 @@ class _PackingHomeState extends State<PackingHome> {
           // My trips lives in the bottom bar now; only starting over stays.
           Center(
             child: TextButton(
-              onPressed: () => setState(() {
-                selected = null;
-                stage = 0;
-              }),
+              onPressed: () {
+                setState(() {
+                  selected = null;
+                  stage = 0;
+                });
+                naturalBreak('new-trip');
+              },
               child: Text(txt('New trip', 'رحلة جديدة')),
             ),
           ),
@@ -1313,8 +1377,34 @@ class _PackingHomeState extends State<PackingHome> {
                     trailing: PopupMenuButton<String>(
                       tooltip: txt('Trip options', 'خيارات الرحلة'),
                       icon: const Icon(Icons.more_vert, size: 20),
-                      onSelected: (_) => deleteTrip(t),
+                      onSelected: (choice) async {
+                        if (choice == 'duplicate') {
+                          final ok = await model.duplicateTrip(t.id);
+                          if (!ok || !mounted) return;
+                          setState(() {
+                            stage = 4;
+                            back = false;
+                            byBag = true;
+                          });
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                txt(
+                                  'Trip copied with a fresh, unticked list.',
+                                  'نُسخت الرحلة بقائمة جديدة بلا علامات.',
+                                ),
+                              ),
+                            ),
+                          );
+                        } else {
+                          await deleteTrip(t);
+                        }
+                      },
                       itemBuilder: (context) => [
+                        PopupMenuItem(
+                          value: 'duplicate',
+                          child: Text(txt('Duplicate trip', 'تكرار الرحلة')),
+                        ),
                         PopupMenuItem(
                           value: 'delete',
                           child: Text(txt('Delete trip', 'حذف الرحلة')),
@@ -1517,6 +1607,44 @@ class _PackingHomeState extends State<PackingHome> {
                 minHeight: 8,
                 borderRadius: BorderRadius.circular(4),
               ),
+              if (items.isNotEmpty &&
+                  items.every((i) => checks.contains(i.id))) ...[
+                const SizedBox(height: 10),
+                Container(
+                  key: const ValueKey('all-packed'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDFF5E9),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.celebration_outlined,
+                        color: Color(0xFF0B7A55),
+                        size: 28,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          txt(
+                            'All packed. Have a great trip!',
+                            'اكتمل التجهيز. رحلة سعيدة!',
+                          ),
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0B7A55),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 10),
               SegmentedButton<bool>(
                 segments: [
@@ -1693,10 +1821,18 @@ class _PackingHomeState extends State<PackingHome> {
                   _FootAction(
                     icon: Icons.refresh,
                     label: txt('New trip', 'رحلة جديدة'),
-                    onPressed: () => setState(() {
-                      selected = null;
-                      stage = 0;
-                    }),
+                    onPressed: () {
+                      setState(() {
+                        selected = null;
+                        stage = 0;
+                      });
+                      naturalBreak('new-trip');
+                    },
+                  ),
+                  _FootAction(
+                    icon: Icons.remove_done_outlined,
+                    label: txt('Uncheck all', 'إلغاء تحديد الكل'),
+                    onPressed: () => uncheckAll(checks),
                   ),
                 ],
               ),
@@ -1752,7 +1888,14 @@ class _PackingHomeState extends State<PackingHome> {
       leading: Checkbox(
         value: done,
         onChanged: (value) async {
-          setState(() => value! ? checks.add(item.id) : checks.remove(item.id));
+          setState(() {
+            if (value!) {
+              checks.add(item.id);
+              checksThisVisit++;
+            } else {
+              checks.remove(item.id);
+            }
+          });
           await model.save();
         },
       ),
@@ -1871,7 +2014,14 @@ class _PackingHomeState extends State<PackingHome> {
         ],
       ),
       onTap: () async {
-        setState(() => done ? checks.remove(item.id) : checks.add(item.id));
+        setState(() {
+          if (done) {
+            checks.remove(item.id);
+          } else {
+            checks.add(item.id);
+            checksThisVisit++;
+          }
+        });
         await model.save();
       },
       onLongPress: () => editQuantity(item),
@@ -2121,6 +2271,28 @@ class _PackingHomeState extends State<PackingHome> {
             : box.localToGlobal(Offset.zero) & box.size,
       ),
     );
+    naturalBreak('shared-list');
+  }
+
+  /// One tap clears this leg's ticks (competitors make unchecking a
+  /// whole list painful); undo restores them exactly.
+  Future<void> uncheckAll(Set<String> checks) async {
+    if (checks.isEmpty) return;
+    final before = await model.uncheckAll(returning: back);
+    if (!mounted) return;
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(txt('All ticks cleared.', 'أُلغيت كل العلامات.')),
+        action: SnackBarAction(
+          label: txt('Undo', 'تراجع'),
+          onPressed: () async {
+            await model.restoreChecks(before, returning: back);
+            if (mounted) setState(() {});
+          },
+        ),
+      ),
+    );
   }
 
   Future<void> copyList() async {
@@ -2129,6 +2301,7 @@ class _PackingHomeState extends State<PackingHome> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(txt('List copied', 'نُسخت القائمة'))),
     );
+    naturalBreak('copied-list');
   }
 
   String bagName(Bag bag) => switch (bag) {
@@ -2280,6 +2453,16 @@ class _PackingHomeState extends State<PackingHome> {
           },
         ),
         tile(
+          key: const ValueKey('settings-whatsapp'),
+          icon: Icons.chat_outlined,
+          title: txt('WhatsApp', 'واتساب'),
+          subtitle: txt('Message us on WhatsApp', 'راسلنا على واتساب'),
+          onTap: () => launchUrl(
+            Uri.parse(AppConfig.whatsappUrl),
+            mode: LaunchMode.externalApplication,
+          ),
+        ),
+        tile(
           key: const ValueKey('settings-privacy'),
           icon: Icons.privacy_tip_outlined,
           title: txt('Privacy policy', 'سياسة الخصوصية'),
@@ -2301,13 +2484,8 @@ class _PackingHomeState extends State<PackingHome> {
           key: const ValueKey('settings-about'),
           icon: Icons.info_outline,
           title: txt('About', 'حول التطبيق'),
+          subtitle: '${txt('Version', 'الإصدار')} $appVersionLabel',
           onTap: about,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          txt('Version $appVersionLabel', 'الإصدار 1.0.1'),
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium,
         ),
       ],
     );
@@ -2326,6 +2504,15 @@ class _PackingHomeState extends State<PackingHome> {
                 'Lists and notes stay on this device. These are packing suggestions, not weather, visa, airline, medical or religious advice.',
                 'تبقى قوائمك وملاحظاتك على جهازك. هذه اقتراحات للتجهيز، وليست إرشادات للطقس أو التأشيرات أو شركات الطيران، ولا نصائح طبية أو دينية.',
               ),
+            ),
+            TextButton.icon(
+              key: const ValueKey('about-whatsapp'),
+              onPressed: () => launchUrl(
+                Uri.parse(AppConfig.whatsappUrl),
+                mode: LaunchMode.externalApplication,
+              ),
+              icon: const Icon(Icons.chat_outlined),
+              label: Text(txt('WhatsApp', 'واتساب')),
             ),
             TextButton(
               onPressed: () => launchUrl(

@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:travel_packinglist/ads/ad_config.dart';
 import 'package:travel_packinglist/ads/ads_init.dart';
 import 'package:travel_packinglist/ads/banner_ad_bar.dart';
+import 'package:travel_packinglist/ads/fullscreen_ads.dart';
+import 'package:travel_packinglist/ads/native_ad_card.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -33,7 +35,111 @@ void main() {
         isTrue,
         reason: 'ios banner unit: ${AdConfig.iosBannerUnitId}',
       );
+      // All five formats, both platforms: a format whose id is missing
+      // is a format that silently never shows.
+      for (final id in [
+        AdConfig.androidInterstitialUnitId,
+        AdConfig.iosInterstitialUnitId,
+        AdConfig.androidNativeUnitId,
+        AdConfig.iosNativeUnitId,
+        AdConfig.androidAppOpenUnitId,
+        AdConfig.iosAppOpenUnitId,
+        AdConfig.androidRewardedUnitId,
+        AdConfig.iosRewardedUnitId,
+      ]) {
+        expect(AdConfig.isReal(id), isTrue, reason: 'unit id: $id');
+      }
       expect(AdConfig.isConfigured, isTrue);
+    });
+
+    test('every format is wired to its unit and gated for Pro', () {
+      final full = File('lib/ads/fullscreen_ads.dart').readAsStringSync();
+      expect(full, contains('AdConfig.interstitialUnitId'));
+      expect(full, contains('AdConfig.appOpenUnitId'));
+      expect(full, contains('InterstitialAd.load'));
+      expect(full, contains('AppOpenAd.load'));
+      expect(full, contains('ProStore.instance.pro'));
+      final native = File('lib/ads/native_ad_card.dart').readAsStringSync();
+      expect(native, contains('AdConfig.nativeUnitId'));
+      expect(native, contains('NativeAd('));
+      expect(native, contains('ProStore.instance.pro'));
+      final main = File('lib/main.dart').readAsStringSync();
+      expect(main, contains('NativeAdCard('));
+      expect(main, contains("txt('Ad', 'إعلان')"));
+      expect(main, contains('FullScreenAds.preloadAll()'));
+      expect(main, contains('AdsLifecycleObserver'));
+      expect(main, contains('naturalBreak('));
+      final rewarded = File('lib/ads/rewarded_ad.dart').readAsStringSync();
+      expect(rewarded, contains('AdConfig.rewardedUnitId'));
+    });
+
+    test('interstitial and app-open caps are policy-safe', () {
+      final now = DateTime(2026, 12, 15, 12);
+      int ms(DateTime t) => t.millisecondsSinceEpoch;
+      // Interstitial: 3 minutes apart, 3 a day.
+      expect(
+        FullScreenAds.interstitialCapAllows(
+          now: now,
+          lastShownMs: ms(now.subtract(const Duration(minutes: 2))),
+          shownToday: 0,
+        ),
+        isFalse,
+      );
+      expect(
+        FullScreenAds.interstitialCapAllows(
+          now: now,
+          lastShownMs: ms(now.subtract(const Duration(minutes: 4))),
+          shownToday: 3,
+        ),
+        isFalse,
+      );
+      expect(
+        FullScreenAds.interstitialCapAllows(
+          now: now,
+          lastShownMs: ms(now.subtract(const Duration(minutes: 4))),
+          shownToday: 1,
+        ),
+        isTrue,
+      );
+      // App-open: warm return only, 20 minutes apart, fresh ad only.
+      expect(
+        FullScreenAds.appOpenCapAllows(
+          now: now,
+          pausedAt: now.subtract(const Duration(seconds: 10)),
+          lastShownMs: 0,
+          loadedAt: now,
+        ),
+        isFalse,
+        reason: 'a short background peek must not carry an app-open ad',
+      );
+      expect(
+        FullScreenAds.appOpenCapAllows(
+          now: now,
+          pausedAt: now.subtract(const Duration(minutes: 2)),
+          lastShownMs: ms(now.subtract(const Duration(minutes: 5))),
+          loadedAt: now,
+        ),
+        isFalse,
+      );
+      expect(
+        FullScreenAds.appOpenCapAllows(
+          now: now,
+          pausedAt: now.subtract(const Duration(minutes: 2)),
+          lastShownMs: 0,
+          loadedAt: now.subtract(const Duration(hours: 5)),
+        ),
+        isFalse,
+        reason: 'a stale app-open ad must be dropped, not shown',
+      );
+      expect(
+        FullScreenAds.appOpenCapAllows(
+          now: now,
+          pausedAt: now.subtract(const Duration(minutes: 2)),
+          lastShownMs: 0,
+          loadedAt: now,
+        ),
+        isTrue,
+      );
     });
 
     test('an absent, malformed or test id is refused', () {
@@ -211,6 +317,22 @@ void main() {
       tester.getSize(find.byType(BannerAdBar)),
       Size.zero,
       reason: 'an unfilled banner must not leave an empty box',
+    );
+  });
+
+  testWidgets('the native card takes no space until an ad has loaded', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: NativeAdCard(label: 'Ad')),
+      ),
+    );
+    await tester.pump();
+    expect(
+      tester.getSize(find.byType(NativeAdCard)),
+      Size.zero,
+      reason: 'an unfilled native slot must not leave an empty box',
     );
   });
 }

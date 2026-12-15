@@ -215,7 +215,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('settings-language')), findsOneWidget);
     expect(find.byKey(const ValueKey('settings-restore')), findsOneWidget);
-    expect(find.textContaining('1.0.1'), findsOneWidget);
+    expect(find.textContaining('1.0.2'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('settings-language')));
     await tester.pumpAndSettle();
     expect(find.text('Language'), findsOneWidget);

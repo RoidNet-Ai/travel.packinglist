@@ -295,6 +295,27 @@ class Packing {
     return save();
   }
 
+  /// Clears every tick on one leg, keeping items, quantities and notes.
+  /// Competitor reviews repeat that unchecking a whole list is painful or
+  /// impossible; here it is one tap, and the caller offers undo.
+  Future<Set<String>> uncheckAll({required bool returning}) async {
+    final before = {...(returning ? this.returning : outgoing)};
+    (returning ? this.returning : outgoing).clear();
+    await save();
+    return before;
+  }
+
+  /// Restores ticks cleared by [uncheckAll] (the undo path).
+  Future<void> restoreChecks(
+    Set<String> checks, {
+    required bool returning,
+  }) async {
+    (returning ? this.returning : outgoing)
+      ..clear()
+      ..addAll(checks);
+    await save();
+  }
+
   Future<void> note(String text) async {
     final next = [...carry];
     if (!next.contains(text)) next.add(text);
@@ -370,6 +391,24 @@ class Packing {
     final match = archiveRaw.where((m) => m['id'] == tripId);
     if (match.isEmpty) return false;
     _load(match.first);
+    await save();
+    return true;
+  }
+
+  /// Copies a saved trip into a fresh one: same template, travellers,
+  /// items, quantities, renames and pins, but no ticks and no dates, so
+  /// last year's list is reusable in one tap. Free, unlike competitors
+  /// that lock duplicating behind a subscription.
+  Future<bool> duplicateTrip(String tripId) async {
+    final match = archiveRaw.where((m) => m['id'] == tripId);
+    if (match.isEmpty) return false;
+    final copy = Map<String, dynamic>.from(match.first);
+    copy['id'] = DateTime.now().toIso8601String();
+    copy['depart'] = null;
+    copy['arrival'] = null;
+    copy['outgoing'] = <String>[];
+    copy['returning'] = <String>[];
+    _load(copy);
     await save();
     return true;
   }
