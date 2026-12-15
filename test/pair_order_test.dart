@@ -19,7 +19,7 @@ List<double> _lefts(String text) {
   var inRun = false;
   for (final ch in text.characters) {
     final isDigit =
-        '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.contains(
+        '0123456789'.contains(
           ch,
         );
     if (isDigit && !inRun) {
@@ -61,7 +61,7 @@ void main() {
     // On screen the sign has to sit to the LEFT of the number, so reading
     // right to left gives "3٪" with the number first, the way Arabic UIs
     // write it. Without the isolate the pair landed the other way round.
-    expect(leftOf('٪'), lessThan(leftOf('\u0663')));
+    expect(leftOf('٪'), lessThan(leftOf('3')));
   });
 
   test('the English line keeps the sign after its number', () {

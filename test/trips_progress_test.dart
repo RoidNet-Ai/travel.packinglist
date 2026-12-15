@@ -94,7 +94,7 @@ void main() {
     await tester.pumpAndSettle();
     // Only the lines that begin with a digit can be flipped by bidi; the
     // packed label starts with Arabic and is already right to left.
-    final startsWithDigit = RegExp(r'^[\u0660-\u0669]');
+    final startsWithDigit = RegExp(r'^[0-9]');
     final counts = find.byWidgetPredicate(
       (w) => w is Text && startsWithDigit.hasMatch(w.data ?? ''),
     );
