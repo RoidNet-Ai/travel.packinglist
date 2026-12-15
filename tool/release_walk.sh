@@ -76,7 +76,7 @@ tap_text "Open departure list"; shot 07-checklist
 tap_text "Settings"; shot 08-settings
 tap_text "Language"; shot 09-settings-arabic
 adb shell input tap 675 2242; echo "TAP templates-tab-ar"; sleep 3
-adb shell input swipe 540 1700 540 600 300; sleep 2; shot 10-templates-arabic
+shot 10-templates-arabic
 tap_text "العمرة"; sleep 4; shot 11-locked-paywall
 tap_text "تابع مجانًا"; shot 12-after-locked-close
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
