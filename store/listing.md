@@ -27,7 +27,7 @@ Default language on both stores: English (United States). Arabic is an additiona
 | --- | --- | --- |
 | Name | `Packing List for Every Trip` (27 / 30) | `قائمة التجهيز لكل رحلة` (22 / 30) |
 | Subtitle | `8 trip templates, offline` (25 / 30) | `قوالب رحلات وقوائم حقائب` (24 / 30) |
-| Keywords | `packing list,travel checklist,luggage,umrah,trip planner,packing,holiday` (72 / 100) | `قائمة تجهيز,سفر,حقيبة,عمرة,رحلة,تخييم` (37 / 100) |
+| Keywords | `travel,checklist,luggage,umrah,holiday,beach,carry on,vacation,camping,winter,suitcase` (86 / 100 bytes) | `سفر,حقيبة,عمرة,تخييم,شاطئ,شتاء,عائلة,حزم,أمتعة,عودة` (93 / 100 bytes) |
 | Description | `description.txt` (1174 / 4,000) | `description.txt` (998 / 4,000) |
 
 | App Store record | Value |
