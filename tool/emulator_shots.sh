@@ -89,6 +89,17 @@ else
   L_TRAVELLER='Traveller'
 fi
 
+# The app's own back arrow, not the system key: a keyevent on a pushed route
+# that has already popped closes the app, and the rest of the walk then
+# photographs the launcher.
+goback() {
+  local coords
+  coords=$(find_node '^Back$|رجوع')
+  if [ -n "$coords" ]; then echo "back at $coords"; adb shell input tap $coords || true
+  else echo "no back arrow, keyevent 4"; adb shell input keyevent 4 || true; fi
+  sleep "${1:-3}"
+}
+
 # The capture build opens on the seeded trip, so the walk starts at the pass
 # rather than at the template chooser: the chooser is a step this trip is past.
 wait_node "$L_CASE" 240
@@ -103,29 +114,29 @@ for y in 700 830 960 1090; do tap 90 "$y" 2; done
 shot 03-suitcase-ticked; dump_ui 03
 
 # 2. The day bag.
-adb shell input keyevent 4 || true; sleep 3
+goback 3
 tap_text "$L_DAYBAG" 300 1250 5
 shot 04-daybag; dump_ui 04
 for y in 700 830 960; do tap 90 "$y" 2; done
 shot 05-daybag-ticked
 
 # 3. The shared bag.
-adb shell input keyevent 4 || true; sleep 3
+goback 3
 tap_text "$L_SHARED" 300 1500 5
 shot 06-shared; dump_ui 06
 
 # 4. The return list.
-adb shell input keyevent 4 || true; sleep 3
+goback 3
 tap_text "$L_RETURN" 540 1750 5
 shot 07-return; dump_ui 07
 
 # 5. One traveller's own list.
-adb shell input keyevent 4 || true; sleep 3
+goback 3
 tap_text "$L_TRAVELLER" 600 1100 5
 shot 08-traveller; dump_ui 08
 
 # 6. Changing the destination, typed on the device keyboard.
-adb shell input keyevent 4 || true; sleep 3
+goback 3
 tap_text "$L_EDITDEST" 300 560 4
 dump_ui 08-dialog
 shot 09-dialog; adb shell input text "Istanbul" || true
