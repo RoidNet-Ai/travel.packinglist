@@ -108,9 +108,9 @@ launch; sleep 6; shot 19-appopen
 adb shell input keyevent BACK; sleep 3; shot 20-final
 if ! adb shell dumpsys window | grep -q "mCurrentFocus.*$PKG"; then launch; sleep 5; shot 20b-final-relaunched; fi
 for kind in "banner loaded" "native loaded" "interstitial shown" "appopen shown" "rewarded loaded"; do
-  if adb logcat -d -t 3000 | grep -q "AdsInit: $kind"; then echo "ADS_PROOF $kind"; else echo "ADS_NOT_PROVEN $kind"; fi
+  if timeout 25 adb logcat -d -t 3000 2>/dev/null | grep -q "AdsInit: $kind"; then echo "ADS_PROOF $kind"; else echo "ADS_NOT_PROVEN $kind"; fi
 done
-adb logcat -d -t 3000 > "$OUT/logcat.txt" || true
+timeout 25 adb logcat -d -t 3000 > "$OUT/logcat.txt" 2>/dev/null || true
 if grep -E "FATAL EXCEPTION|AndroidRuntime.*$PKG" "$OUT/logcat.txt" | grep -vE "AdsInit|UiAutomation"; then
   echo "RESULT fatal_found"; exit 1
 fi
