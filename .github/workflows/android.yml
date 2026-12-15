@@ -69,7 +69,9 @@ jobs:
             echo "storeFile=$RUNNER_TEMP/upload-keystore.jks"
           } > android/key.properties
           keytool -list -keystore "$RUNNER_TEMP/upload-keystore.jks" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null
-      - run: flutter build appbundle --release
+      - run: flutter build appbundle --release --dart-define=RC_ANDROID_KEY="$RC_ANDROID"
+        env:
+          RC_ANDROID: ${{ secrets.RC_ANDROID_KEY }}
       - name: Prove the bundle is signed with the release key
         run: |
           bundle=build/app/outputs/bundle/release/app-release.aab
