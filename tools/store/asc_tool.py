@@ -257,7 +257,7 @@ def products():
                   json.dumps(data)[:300] if st >= 400 else "ok")
             st, data = http(
                 "GET",
-                f"/v1/subscriptionPricePoints/{pp}/equalizations?limit=200")
+                f"/v1/subscriptionPricePoints/{pp}/equalizations?include=territory&limit=200")
             eq = data.get("data", [])
             print("SUB_EQUALIZATIONS", pid, st, len(eq))
             for e in eq:
