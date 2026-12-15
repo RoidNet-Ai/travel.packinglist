@@ -37,8 +37,15 @@ class AdConfig {
   static String get bannerUnitId =>
       isIos ? iosBannerUnitId : androidBannerUnitId;
 
+  /// Capture builds run with ads off. A store screenshot may not carry an ad,
+  /// and a debug device run otherwise draws Google's test creative across the
+  /// bottom of every frame. The flag defaults to false, so the shipped build is
+  /// untouched and only the screenshot job passes --dart-define=CAPTURE_MODE=true.
+  static const bool captureMode = bool.fromEnvironment('CAPTURE_MODE');
+
   /// True only when every identifier this app uses is a real one.
   static bool get isConfigured =>
+      !captureMode &&
       isReal(androidAppId) &&
       isReal(iosAppId) &&
       isReal(androidBannerUnitId) &&

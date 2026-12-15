@@ -22,10 +22,10 @@ jobs:
       - run: flutter pub get
       - name: flutter build apk --debug
         run: |
-          if ! flutter build apk --debug; then
+          if ! flutter build apk --debug --dart-define=CAPTURE_MODE=true; then
             echo "first attempt failed, waiting 30s, then running it once more"
             sleep 30
-            flutter build apk --debug
+            flutter build apk --debug --dart-define=CAPTURE_MODE=true
           fi
       - name: Enable KVM
         run: |
