@@ -17,34 +17,34 @@ Default language on both stores: English (United States). Arabic is an additiona
 | Category | Travel & Local |  |
 | Contains ads | yes. Every ad answer on both stores is the ads-on set (see `docs/store/store-forms.md`) |  |
 | In-app purchases | **no**. No billing code in this app. |  |
-| Privacy policy | https://roidnet-ai.github.io/roidnet-dashboard/legal/app-privacy.html |  |
-| Terms of use | https://roidnet-ai.github.io/roidnet-dashboard/legal/app-terms.html |  |
+| Privacy policy | https://roidnet.com/links/app-privacy.html |  |
+| Terms of use | https://roidnet.com/links/app-terms.html |  |
 | Support email | none: the app shows no email, so the listing carries none |  |
 
 ## App Store
 
 | Field | en-US | ar-SA |
 | --- | --- | --- |
-| Name | `Packing List & Trip Templates` (29 / 30) | `قائمة التجهيز لكل رحلة` (22 / 30) |
+| Name | `Packing List for Every Trip` (27 / 30) | `قائمة التجهيز لكل رحلة` (22 / 30) |
 | Subtitle | `8 trip templates, offline` (25 / 30) | `قوالب رحلات وقوائم حقائب` (24 / 30) |
 | Keywords | `travel,checklist,luggage,umrah,holiday,beach,carry on,vacation,camping,winter,suitcase` (86 / 100 bytes) | `سفر,حقيبة,عمرة,تخييم,شاطئ,شتاء,عائلة,حزم,أمتعة` (84 / 100 bytes) |
-| Description | `description.txt` (1322 / 4,000) | `description.txt` (1178 / 4,000) |
+| Description | `description.txt` (1174 / 4,000) | `description.txt` (998 / 4,000) |
 
 | App Store record | Value |
 | --- | --- |
 | Category | Travel & Local |
 | Age rating | 4+ |
-| Privacy policy URL | https://roidnet-ai.github.io/roidnet-dashboard/legal/app-privacy.html |
+| Privacy policy URL | https://roidnet.com/links/app-privacy.html |
 | Support URL | https://roidnet.com/ |
 | Default language | English (United States) |
 
 ## Contact in the listing
 
-- Privacy policy: https://roidnet-ai.github.io/roidnet-dashboard/legal/app-privacy.html (English and Arabic on one page, written for these ten apps).
-- Terms of use: https://roidnet-ai.github.io/roidnet-dashboard/legal/app-terms.html (English and Arabic, same page pair).
+- Privacy policy: https://roidnet.com/links/app-privacy.html (English and Arabic on one page, written for these ten apps).
+- Terms of use: https://roidnet.com/links/app-terms.html (English and Arabic, same page pair).
 - Support email: none: this app shows no email address, so none is put in the listing.
 - Support URL for the App Store record: https://roidnet.com/ (the company site, which carries the contact address).
-- No phone number goes in any listing field. This app shows no phone number at all.
+- Support phone +905510185488 and info@roidnet.com in every description footer (Muhammad's standing rule), with labeled Privacy Policy and Terms of Use (EULA) links.
 
 ## Claims in this copy, and where each was checked
 

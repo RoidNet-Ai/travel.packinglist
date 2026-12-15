@@ -14,6 +14,7 @@ import 'packing.dart';
 import 'templates.dart';
 import 'ads/ads_init.dart';
 import 'ads/banner_ad_bar.dart';
+import 'ads/rewarded_ad.dart';
 import 'upgrade/iap_config.dart';
 import 'upgrade/pro_store.dart';
 import 'upgrade/revenuecat_offers.dart';
@@ -22,9 +23,9 @@ import 'upgrade/upgrade_screen.dart';
 /// The policy pages the About dialog links to. One place, so the app and the
 /// store listing cannot point at two different documents.
 const policyPrivacyUrl =
-    'https://roidnet-ai.github.io/roidnet-dashboard/legal/app-privacy.html';
+    'https://roidnet.com/links/app-privacy.html?utm_source=travel.packinglist';
 const policyTermsUrl =
-    'https://roidnet-ai.github.io/roidnet-dashboard/legal/app-terms.html';
+    'https://roidnet.com/links/app-terms.html?utm_source=travel.packinglist';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -189,13 +190,34 @@ class _PackingHomeState extends State<PackingHome> {
   final conditions = <Condition>{};
   bool back = false, byBag = true, finishing = false;
 
-  /// The two templates in [IapConfig.freeTemplates] stay free so the app is
-  /// useful before anyone pays; the rest are the paid tier.
-  bool tripUnlocked(int index) =>
-      index < IapConfig.freeTemplates || ProStore.instance.pro;
+  /// Templates unlocked by watching a rewarded ad, kept on this device.
+  Set<String> get rewardedTemplates =>
+      (model.prefs.getStringList('rewarded_templates') ?? const []).toSet();
 
-  Future<void> openPaidTier() async {
-    await upgrade.openLockedFeature(context, ar: widget.ar);
+  /// The free templates in [IapConfig.freeTemplates] (35% of the eight,
+  /// rounded up) stay free so the app is useful before anyone pays; the
+  /// rest are the paid tier, one rewarded ad unlocks one more, and a
+  /// purchase unlocks all. Fail-closed: no proven purchase, no unlock.
+  bool tripUnlocked(int index) =>
+      index < IapConfig.freeTemplates ||
+      ProStore.instance.pro ||
+      rewardedTemplates.contains(Trip.values[index].name);
+
+  int get freeCount =>
+      Trip.values.indexed.where((e) => tripUnlocked(e.$1)).length;
+
+  Future<void> openPaidTier(Trip trip) async {
+    await upgrade.openLockedFeature(
+      context,
+      ar: widget.ar,
+      onRewardedUnlock: () async {
+        final earned = await RewardedAdService.show();
+        if (!earned) return false;
+        final next = rewardedTemplates..add(trip.name);
+        await model.prefs.setStringList('rewarded_templates', next.toList());
+        return true;
+      },
+    );
     if (mounted) setState(() {});
   }
 
@@ -216,7 +238,12 @@ class _PackingHomeState extends State<PackingHome> {
     return Scaffold(
       // Collapses to nothing until an ad has loaded, so a build with ads off,
       // unfilled or unconfigured leaves no empty box behind.
-      bottomNavigationBar: const BannerAdBar(),
+      bottomNavigationBar: ListenableBuilder(
+        listenable: ProStore.instance,
+        builder: (context, _) => ProStore.instance.pro
+            ? const SizedBox.shrink()
+            : const BannerAdBar(),
+      ),
       appBar: AppBar(
         title: Text(screen),
         leading: stage == 3 || stage == 5
@@ -286,6 +313,15 @@ class _PackingHomeState extends State<PackingHome> {
           'اختر نموذجًا. لا حاجة لإدخال وجهة أو تسجيل الدخول.',
         ),
       ),
+      const SizedBox(height: 8),
+      Text(
+        txt(
+          '$freeCount of ${Trip.values.length} templates free, '
+              '${Trip.values.length - freeCount} locked',
+          'قوالب مجانية: ${number(freeCount)} من ${number(Trip.values.length)}'
+              '، ومقفلة: ${number(Trip.values.length - freeCount)}',
+        ),
+      ),
       const SizedBox(height: 12),
       for (final (i, trip) in Trip.values.indexed)
         Card(
@@ -303,12 +339,15 @@ class _PackingHomeState extends State<PackingHome> {
               ][i],
             ),
             title: Text(local(tripLabels[trip]!, widget.ar)),
+            subtitle: Text(
+              tripUnlocked(i) ? txt('Free', 'مجاني') : txt('Locked', 'مقفل'),
+            ),
             trailing: Icon(
               tripUnlocked(i) ? Icons.chevron_right : Icons.lock_outline,
             ),
             onTap: () async {
               if (!tripUnlocked(i)) {
-                await openPaidTier();
+                await openPaidTier(trip);
                 return;
               }
               setState(() {

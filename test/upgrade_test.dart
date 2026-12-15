@@ -9,10 +9,11 @@ class TestOffers implements StoreOffers {
   final UpgradeOffer? result;
   int reads = 0;
   @override
-  Future<UpgradeOffer?> find(String productId) async {
-    expect(productId, IapConfig.lifetimeId);
+  Future<UpgradeOffer?> find(String productId) async => result;
+  @override
+  Future<List<UpgradeOffer>> findAll() async {
     reads++;
-    return result;
+    return result == null ? const [] : [result!];
   }
 }
 

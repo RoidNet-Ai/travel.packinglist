@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// The RevenueCat public SDK key is a build input, never source:
 ///   --dart-define=RC_ANDROID_KEY=goog_xxx --dart-define=RC_IOS_KEY=appl_xxx
@@ -42,9 +45,10 @@ class ProStore extends ChangeNotifier {
   bool get busy => _busy;
   String? get error => _error;
 
-  /// True when a store is reachable and this user has not bought yet: the only
-  /// state in which holding content back is honest.
-  bool get gating => _configured && !_pro;
+  /// Fail-closed: paid content stays locked unless a purchase is proven,
+  /// even when RevenueCat cannot initialise. A cached entitlement from an
+  /// earlier verified purchase still unlocks offline.
+  bool get gating => !_pro;
 
   bool _isPro(CustomerInfo info) =>
       info.entitlements.active.containsKey(BillingConfig.entitlement);
@@ -52,7 +56,17 @@ class ProStore extends ChangeNotifier {
   void _setPro(bool pro) {
     if (_pro == pro) return;
     _pro = pro;
+    unawaitedCache(pro);
     notifyListeners();
+  }
+
+  Future<void> unawaitedCache(bool pro) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('pro_cached', pro);
+    } catch (_) {
+      // A cache write failure never changes the gate.
+    }
   }
 
   /// Test hook: pretend the store resolved an entitlement, so a widget test can
@@ -64,6 +78,12 @@ class ProStore extends ChangeNotifier {
   Future<void> start() async {
     if (_started) return;
     _started = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool('pro_cached') ?? false) _setPro(true);
+    } catch (_) {
+      // No cache is the locked state, which is the safe one.
+    }
     final key = BillingConfig.apiKey;
     if (key.isEmpty) {
       debugPrint('billing: no SDK key for this platform, store is off');
@@ -109,6 +129,16 @@ class ProStore extends ChangeNotifier {
       debugPrint('billing: offerings failed: $e');
       return null;
     }
+  }
+
+  /// Store-formatted prices for every product the store actually offers.
+  Future<Map<String, String>> pricesFor(List<String> productIds) async {
+    final out = <String, String>{};
+    for (final id in productIds) {
+      final price = await priceFor(id);
+      if (price != null && price.trim().isNotEmpty) out[id] = price;
+    }
+    return out;
   }
 
   Future<PurchaseOutcome> buy(String productId) async {
