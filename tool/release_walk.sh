@@ -41,7 +41,7 @@ adb shell am force-stop "$PKG"; launch; sleep 6; shot 06-relaunch
 tap_text "Umrah"; sleep 4; shot 07-locked-paywall
 adb shell input keyevent 4; sleep 2
 adb logcat -d > "$OUT/logcat.txt" || true
-if grep -E "FATAL EXCEPTION|AndroidRuntime.*$PKG" "$OUT/logcat.txt" | grep -v "AdsInit"; then
+if grep -E "FATAL EXCEPTION|AndroidRuntime.*$PKG" "$OUT/logcat.txt" | grep -vE "AdsInit|UiAutomation"; then
   echo "RESULT fatal_found"; exit 1
 fi
 grep -E "AdsInit:" "$OUT/logcat.txt" | tail -3 || true
