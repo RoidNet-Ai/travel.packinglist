@@ -191,9 +191,8 @@ def products():
     for pid, (kind, period, usd) in PRODUCTS.items():
         conv = convert(usd)
         regional = conv.get("convertedRegionPrices", {})
-        print("CONV_KEYS", sorted(conv.keys()),
-              conv.get("regionPricesVersion"))
-        rver = (conv.get("regionPricesVersion") or {}).get("version") or "2022/02"
+        rver = (conv.get("regionVersion") or {}).get("version") or "2025/03"
+        print("REGION_VERSION", rver)
         if kind == "sub":
             base_plan = {
                 "basePlanId": "monthly" if period == "P1M" else
