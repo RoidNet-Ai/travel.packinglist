@@ -44,8 +44,8 @@ NAMES = {
     },
 }
 BENEFIT = {
-    "en-US": "All eight trip templates, every ad removed.",
-    "ar": "قوالب الرحلات الثمانية كلها، مع إزالة كل الإعلانات.",
+    "en-US": "All templates, no ads",
+    "ar": "كل القوالب، بلا إعلانات",
 }
 
 
@@ -267,10 +267,9 @@ def products():
                       json.dumps(data)[:300] if st >= 400 else usd)
             else:
                 st, data = http(
-                    "PATCH",
-                    f"{BASE}/applications/{PKG}/oneTimeProducts/{pid}"
-                    f"?updateMask=listings,purchaseOptions&allowMissing=true"
-                    f"&regionsVersion.version={rver}", body)
+                    "POST",
+                    f"{BASE}/applications/{PKG}/oneTimeProducts"
+                    f"?productId={pid}", body)
                 print("OTP_CREATE", pid, st,
                       json.dumps(data)[:300] if st >= 400 else usd)
     print("RESULT done")
