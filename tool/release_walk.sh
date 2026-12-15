@@ -58,15 +58,30 @@ tap_text "Make my list"; sleep 5; shot 04-paywall
 # Closing the first paywall reveals the welcome discount; closing that
 # goes home. Either tap is a no-op when no sheet is up (no store offers).
 tap_text "Continue free"; shot 05-welcome-discount
-tap_text "Continue free"; shot 06-trip-pass
+# Second close only when the welcome sheet actually appeared.
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
+if grep -q "Continue free" "$OUT/ui.xml"; then
+  tap_text "Continue free"
+else
+  echo "WELCOME_NOT_SHOWN_NO_STORE_OFFERS"
+fi
+shot 06-trip-pass
 tap_text "Open departure list"; shot 07-checklist
 tap_text "Settings"; shot 08-settings
 tap_text "Language"; shot 09-settings-arabic
-tap_text "القوالب"; sleep 2
-adb shell input swipe 540 1800 540 700 300; sleep 2; shot 10-templates-arabic
+adb shell input tap 675 2242; echo "TAP templates-tab-ar"; sleep 3
+adb shell input swipe 540 1700 540 600 300; sleep 2; shot 10-templates-arabic
 tap_text "العمرة"; sleep 4; shot 11-locked-paywall
 tap_text "تابع مجانًا"; shot 12-after-locked-close
-tap_text "تابع مجانًا"; shot 13-home-again
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
+if grep -q "تابع مجانًا" "$OUT/ui.xml"; then
+  tap_text "تابع مجانًا"
+else
+  echo "WELCOME_AR_NOT_SHOWN_NO_STORE_OFFERS"
+fi
+shot 13-home-again
 adb shell am force-stop "$PKG"; launch; sleep 6; shot 14-relaunch
 adb logcat -d > "$OUT/logcat.txt" || true
 if grep -E "FATAL EXCEPTION|AndroidRuntime.*$PKG" "$OUT/logcat.txt" | grep -vE "AdsInit|UiAutomation"; then
