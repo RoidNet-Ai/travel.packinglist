@@ -17,14 +17,14 @@ void main() {
   test('the form follows the number', () {
     expect(bags(1), 'وحقيبة أخرى');
     expect(bags(2), 'وحقيبتان أخريان');
-    expect(bags(3), '٣ حقائب أخرى');
-    expect(bags(10), '١٠ حقائب أخرى');
-    expect(bags(11), '١١ حقيبة أخرى');
-    expect(bags(100), '١٠٠ حقيبة أخرى');
-    expect(bags(101), '١٠١ حقيبة أخرى');
-    expect(bags(102), '١٠٢ حقيبة أخرى');
-    expect(bags(103), '١٠٣ حقائب أخرى');
-    expect(bags(111), '١١١ حقيبة أخرى');
+    expect(bags(3), '3 حقائب أخرى');
+    expect(bags(10), '10 حقائب أخرى');
+    expect(bags(11), '11 حقيبة أخرى');
+    expect(bags(100), '100 حقيبة أخرى');
+    expect(bags(101), '101 حقيبة أخرى');
+    expect(bags(102), '102 حقيبة أخرى');
+    expect(bags(103), '103 حقائب أخرى');
+    expect(bags(111), '111 حقيبة أخرى');
   });
 
   test('the app has three bags, so the more-bags line cannot appear', () {

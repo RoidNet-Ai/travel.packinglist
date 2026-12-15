@@ -5,12 +5,9 @@
 /// while 101 and 102 are neither one nor two.
 library;
 
-const _numerals = '٠١٢٣٤٥٦٧٨٩';
-
-String arabicDigits(Object value) => '$value'.split('').map((c) {
-  final d = int.tryParse(c);
-  return d == null ? c : _numerals[d];
-}).join();
+/// Latin digits in every language (Muhammad, 2026-12-15): the helper
+/// keeps its name for call sites but returns digits unchanged.
+String arabicDigits(Object value) => '$value';
 
 /// The whole phrase, numeral included, for a count of [n].
 String arabicCount(

@@ -186,10 +186,8 @@ ThemeData packingTheme({required bool ar, bool dark = false}) {
 String pctLabel(int n, {required bool ar}) =>
     ar ? '\u2066٪\u2009${arabicDigits(n)}\u2069' : '\u2066$n%\u2069';
 
-String arabicDigits(int n) => n.toString().replaceAllMapped(
-  RegExp(r'[0-9]'),
-  (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)],
-);
+/// Latin digits in every language (Muhammad, 2026-12-15).
+String arabicDigits(int n) => '$n';
 
 class PackingApp extends StatefulWidget {
   const PackingApp({
@@ -2307,7 +2305,7 @@ class _PackingHomeState extends State<PackingHome> {
         ),
         const SizedBox(height: 8),
         Text(
-          txt('Version $appVersionLabel', 'الإصدار ١.٠.١'),
+          txt('Version $appVersionLabel', 'الإصدار 1.0.1'),
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium,
         ),

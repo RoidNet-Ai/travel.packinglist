@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:travel_packinglist/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// In Arabic, "تم تجهيز ٥ من أصل ١٨" is a run of digits inside RTL text.
+/// In Arabic, "تم تجهيز 5 من أصل 18" is a run of digits inside RTL text.
 /// Digits are weak-directional, so a naive string can reorder the two numbers
-/// and read "١٨ من أصل ٥" - a lie about how much is packed. This measures
+/// and read "18 من أصل 5" - a lie about how much is packed. This measures
 /// where each number actually lands instead of trusting the eye.
 List<double> _lefts(String text) {
   final painter = TextPainter(
@@ -36,7 +36,7 @@ List<double> _lefts(String text) {
 
 void main() {
   test('the checked count stays on the right of the total in Arabic', () {
-    const text = 'تم تجهيز ٥ من أصل ١٨';
+    const text = 'تم تجهيز 5 من أصل 18';
     final lefts = _lefts(text).where((v) => !v.isNaN).toList();
     expect(lefts.length, 2, reason: 'two numbers laid out');
     // RTL: the first number in the sentence sits further right (larger x).
@@ -59,7 +59,7 @@ void main() {
     }
 
     // On screen the sign has to sit to the LEFT of the number, so reading
-    // right to left gives "٣٪" with the number first, the way Arabic UIs
+    // right to left gives "3٪" with the number first, the way Arabic UIs
     // write it. Without the isolate the pair landed the other way round.
     expect(leftOf('٪'), lessThan(leftOf('\u0663')));
   });
