@@ -24,10 +24,18 @@ tap_text() {
 import re, sys
 text, path = sys.argv[1], sys.argv[2]
 xml = open(path, encoding="utf-8", errors="replace").read()
-for m in re.finditer(r'(?:text|content-desc)="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
-    if text.lower() in m.group(1).lower():
-        x = (int(m.group(2)) + int(m.group(4))) // 2
-        y = (int(m.group(3)) + int(m.group(5))) // 2
+for node in re.finditer(r'<node [^>]*>', xml):
+    tag = node.group(0)
+    label = ""
+    for attr in ("content-desc", "text"):
+        m = re.search(attr + r'="([^"]*)"', tag)
+        if m and m.group(1):
+            label = m.group(1)
+            break
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if b and text.lower() in label.lower():
+        x = (int(b.group(1)) + int(b.group(3))) // 2
+        y = (int(b.group(2)) + int(b.group(4))) // 2
         print(x, y)
         break
 PY
