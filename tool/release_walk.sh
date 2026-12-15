@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Walk the clean release build: install, cold launch, free template,
+# locked template paywall, settings/about. Screenshots + logcat proof.
+set -u
+PKG=com.roidnet.travel.packinglist
+APK=build/app/outputs/flutter-apk/app-release.apk
+OUT=build/release-walk
+mkdir -p "$OUT"
+adb install -r "$APK" | tee "$OUT/install.txt"
+adb shell pm clear "$PKG" || true
+adb logcat -c || true
+launch() {
+  adb shell am start -W -n "$(adb shell cmd package resolve-activity --brief $PKG | tail -1 | tr -d '\r')"
+}
+shot() { adb exec-out screencap -p > "$OUT/$1.png"; echo "SHOT $1"; }
+tap_text() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
+  python3 - "$1" "$OUT/ui.xml" <<'PY' > "$OUT/tap.txt"
+import re, sys
+text, path = sys.argv[1], sys.argv[2]
+xml = open(path, encoding="utf-8", errors="replace").read()
+for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
+    if text.lower() in m.group(1).lower():
+        x = (int(m.group(2)) + int(m.group(4))) // 2
+        y = (int(m.group(3)) + int(m.group(5))) // 2
+        print(x, y)
+        break
+PY
+  read -r x y < "$OUT/tap.txt" || true
+  if [ -n "${x:-}" ]; then adb shell input tap "$x" "$y"; echo "TAP $1 $x $y"; else echo "TAP_MISS $1"; fi
+  sleep 3
+}
+launch; sleep 8; shot 01-home
+tap_text "Short city break"; shot 02-free-template
+tap_text "Next"; tap_text "Next"; shot 03-options
+tap_text "Make my list"; sleep 5; shot 04-after-onboarding
+adb shell input keyevent 4; sleep 2
+tap_text "Continue free"; shot 05-list
+adb shell am force-stop "$PKG"; launch; sleep 6; shot 06-relaunch
+tap_text "Umrah"; sleep 4; shot 07-locked-paywall
+adb shell input keyevent 4; sleep 2
+adb logcat -d > "$OUT/logcat.txt" || true
+if grep -E "FATAL EXCEPTION|AndroidRuntime.*$PKG" "$OUT/logcat.txt" | grep -v "AdsInit"; then
+  echo "RESULT fatal_found"; exit 1
+fi
+grep -E "AdsInit:" "$OUT/logcat.txt" | tail -3 || true
+echo "RESULT release_walk_ok"

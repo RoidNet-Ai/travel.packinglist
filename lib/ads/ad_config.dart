@@ -19,11 +19,30 @@ class AdConfig {
   static const String androidAppId = 'ca-app-pub-1953373847953177~5751291485';
   static const String iosAppId = 'ca-app-pub-1953373847953177~6650933471';
 
-  /// The Banner unit of each record. Only the Banner placement is used.
+  /// The five usual units of each record, verified live in AdMob.
   static const String androidBannerUnitId =
       'ca-app-pub-1953373847953177/4216341822';
   static const String iosBannerUnitId =
       'ca-app-pub-1953373847953177/1534338160';
+  static const String androidInterstitialUnitId =
+      'ca-app-pub-1953373847953177/3038991529';
+  static const String iosInterstitialUnitId =
+      'ca-app-pub-1953373847953177/5337851805';
+  static const String androidRewardedUnitId =
+      'ca-app-pub-1953373847953177/4711165840';
+  static const String iosRewardedUnitId =
+      'ca-app-pub-1953373847953177/7145757497';
+  static const String androidNativeUnitId =
+      'ca-app-pub-1953373847953177/9412828182';
+  static const String iosNativeUnitId =
+      'ca-app-pub-1953373847953177/4024770136';
+  static const String androidAppOpenUnitId =
+      'ca-app-pub-1953373847953177/1812046475';
+  static const String iosAppOpenUnitId =
+      'ca-app-pub-1953373847953177/9032060942';
+
+  static String get rewardedUnitId =>
+      isIos ? iosRewardedUnitId : androidRewardedUnitId;
 
   /// Ads are non-personalised on iOS, always: no tracking permission is asked
   /// for and no advertising identifier is used, so the app needs no prompt and
@@ -49,7 +68,9 @@ class AdConfig {
       isReal(androidAppId) &&
       isReal(iosAppId) &&
       isReal(androidBannerUnitId) &&
-      isReal(iosBannerUnitId);
+      isReal(iosBannerUnitId) &&
+      isReal(androidRewardedUnitId) &&
+      isReal(iosRewardedUnitId);
 
   static final RegExp _shape = RegExp(r'^ca-app-pub-\d{16}[~/]\d+$');
 

@@ -337,7 +337,11 @@ void main() {
     await tester.tap(find.text('أضف'));
     await tester.pumpAndSettle();
     expect(model.extras, contains('شاحن الساعة'));
-    for (var i = 0; i < 8 && find.text('شاحن الساعة').evaluate().isEmpty; i++) {
+    for (
+      var i = 0;
+      i < 40 && find.text('شاحن الساعة').evaluate().isEmpty;
+      i++
+    ) {
       await tester.drag(find.byType(ListView).last, const Offset(0, -260));
       await tester.pumpAndSettle();
     }

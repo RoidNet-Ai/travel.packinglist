@@ -31,6 +31,11 @@ const base = <Entry>[
   (Bag.caseBag, 'Day clothes', 'ملابس للنهار'),
   (Bag.caseBag, 'Sleepwear', 'ملابس النوم'),
   (Bag.caseBag, 'Toothbrush and toiletries', 'فرشاة الأسنان وأدوات النظافة'),
+  (Bag.day, 'Wallet and bank cards', 'المحفظة والبطاقات البنكية'),
+  (Bag.day, 'House keys, left somewhere safe', 'مفاتيح البيت في مكان آمن'),
+  (Bag.caseBag, 'Laundry bag for worn clothes', 'كيس للملابس المستعملة'),
+  (Bag.caseBag, 'Comfortable shoes you already wear', 'حذاء مريح مجرّب'),
+  (Bag.day, 'Tissues and hand sanitiser', 'مناديل ومعقم يدين'),
 ];
 const children = <Entry>[
   (Bag.day, 'Spare outfit in a small bag', 'طقم احتياطي في كيس صغير'),
@@ -41,12 +46,22 @@ const children = <Entry>[
     'Any diapers and wipes you use',
     'الحفاضات والمناديل التي تستخدمونها',
   ),
+  (Bag.day, 'A toy or book for the journey', 'لعبة أو كتاب للطريق'),
+  (
+    Bag.day,
+    'Child headphones, if you use them',
+    'سماعات طفل إن كنتم تستخدمونها',
+  ),
+  (Bag.caseBag, 'Spare shoes for the child', 'حذاء احتياطي للطفل'),
 ];
 const common = <Entry>[
   (Bag.shared, 'Wall charger and spare cable', 'شاحن حائط وكابل احتياطي'),
   (Bag.shared, 'Bag for dirty laundry', 'كيس للملابس المتسخة'),
   (Bag.shared, 'Small first-aid kit', 'علبة إسعافات أولية صغيرة'),
   (Bag.shared, 'Snacks for the journey', 'وجبات خفيفة للطريق'),
+  (Bag.shared, 'Reusable shopping bag', 'حقيبة تسوق قابلة لإعادة الاستخدام'),
+  (Bag.shared, 'Tape and spare zip bags', 'لاصق وأكياس بسحّاب احتياطية'),
+  (Bag.shared, 'Small sewing kit', 'عدة خياطة صغيرة'),
   (
     Bag.shared,
     'Booking details saved offline',
@@ -68,6 +83,13 @@ const templates = <Trip, List<Entry>>{
       'Accommodation address written down',
       'عنوان مكان الإقامة مكتوب',
     ),
+    (
+      Bag.day,
+      'Transit card or travel app ready',
+      'بطاقة مواصلات أو تطبيق سفر جاهز',
+    ),
+    (Bag.shared, 'Umbrella that fits the day bag', 'مظلة تناسب حقيبة اليد'),
+    (Bag.caseBag, 'Layers for air conditioning', 'طبقات لأماكن التكييف'),
   ],
   Trip.beach: [
     (Bag.caseBag, 'Swimwear and dry change', 'ملابس سباحة وطقم جاف'),
@@ -75,6 +97,10 @@ const templates = <Trip, List<Entry>>{
     (Bag.day, 'Hat and sunglasses', 'قبعة ونظارة شمسية'),
     (Bag.shared, 'Sunscreen and wet bag', 'واقٍ من الشمس وكيس للأغراض المبتلة'),
     (Bag.shared, 'Waterproof pouch for keys', 'كيس مقاوم للماء للمفاتيح'),
+    (Bag.day, 'Lip balm with sun protection', 'مرطب شفاه بواقٍ من الشمس'),
+    (Bag.shared, 'Beach bag that shakes out sand', 'حقيبة شاطئ تُنفض من الرمل'),
+    (Bag.caseBag, 'Second swim set to rotate', 'طقم سباحة ثانٍ للتبديل'),
+    (Bag.shared, 'Aloe or after-sun lotion', 'لوشن بعد الشمس'),
   ],
   Trip.winter: [
     (Bag.day, 'Gloves, warm hat and neck warmer', 'قفازات وقبعة دافئة ووشاح'),
@@ -91,6 +117,9 @@ const templates = <Trip, List<Entry>>{
       'Bag for damp gloves and hats',
       'كيس للقفازات والقبعات الرطبة',
     ),
+    (Bag.day, 'Hand warmers', 'مدفئات يدين'),
+    (Bag.caseBag, 'Thick sleep socks', 'جوارب نوم سميكة'),
+    (Bag.shared, 'Lip balm and hand cream', 'مرطب شفاه وكريم يدين'),
   ],
   Trip.syria: [
     (Bag.day, 'Host phone number saved offline', 'رقم المضيف محفوظ بلا إنترنت'),
@@ -111,6 +140,13 @@ const templates = <Trip, List<Entry>>{
       'Leave room for things family sends back',
       'اترك مساحة للأغراض التي قد يرسلها الأهل معك',
     ),
+    (
+      Bag.day,
+      'Cash in small notes, if you carry it',
+      'نقود بفئات صغيرة إن كنتم تحملونها',
+    ),
+    (Bag.shared, 'Charger for a second phone', 'شاحن لهاتف ثانٍ'),
+    (Bag.caseBag, 'Modest outfit for visits', 'طقم محتشم للزيارات'),
   ],
   Trip.turkey: [
     (
@@ -134,6 +170,9 @@ const templates = <Trip, List<Entry>>{
       'Empty tote for things coming home',
       'حقيبة قماش فارغة لأغراض العودة',
     ),
+    (Bag.day, 'Transit card for the city', 'بطاقة مواصلات للمدينة'),
+    (Bag.shared, 'Small gifts in hand luggage', 'هدايا صغيرة في حقيبة اليد'),
+    (Bag.caseBag, 'Light jacket for evenings', 'سترة خفيفة للأمسيات'),
   ],
   Trip.camping: [
     (Bag.caseBag, 'Sleeping bag and mat', 'كيس نوم وفرشة'),
@@ -151,6 +190,17 @@ const templates = <Trip, List<Entry>>{
       'عبوة ماء ووسيلة لغلي الماء',
     ),
     (Bag.shared, 'Rubbish bags, packed out again', 'أكياس نفايات تُعاد معك'),
+    (
+      Bag.shared,
+      'Matches or lighter in a dry bag',
+      'أعواد ثقاب أو ولاعة في كيس جاف',
+    ),
+    (Bag.caseBag, 'Quick-dry towel', 'منشفة سريعة الجفاف'),
+    (
+      Bag.shared,
+      'Food sealed against animals',
+      'طعام محفوظ بعيدًا عن الحيوانات',
+    ),
   ],
   Trip.work: [
     (Bag.day, 'Laptop and its charger', 'الحاسوب وشاحنه'),
@@ -163,6 +213,13 @@ const templates = <Trip, List<Entry>>{
       'Adapter for the country you are visiting',
       'محوّل مقبس لبلد الوجهة',
     ),
+    (Bag.day, 'Charging cable for the laptop bag', 'كابل شحن لحقيبة الحاسوب'),
+    (
+      Bag.caseBag,
+      'Wrinkle-release spray, if you use it',
+      'بخاخ إزالة تجاعيد إن كنتم تستخدمونه',
+    ),
+    (Bag.shared, 'Business cards or badge', 'بطاقات عمل أو بطاقة تعريف'),
   ],
   Trip.umrah: [
     (Bag.day, 'Small shoe bag', 'كيس صغير للحذاء'),
@@ -184,6 +241,13 @@ const templates = <Trip, List<Entry>>{
       'نقطة اللقاء وأرقام المجموعة محفوظة بلا إنترنت',
     ),
     (Bag.shared, 'Pouch for returning with gifts', 'كيس لأغراض وهدايا العودة'),
+    (
+      Bag.day,
+      'Small prayer mat, if you carry one',
+      'سجادة صلاة صغيرة إن كنتم تحملونها',
+    ),
+    (Bag.caseBag, 'Comfortable walking sandals', 'صندل مشي مريح'),
+    (Bag.shared, 'Unscented soap and tissues', 'صابون ومناديل غير معطّرة'),
   ],
 };
 const conditionItems = <Condition, Entry>{

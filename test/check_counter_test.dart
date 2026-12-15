@@ -57,10 +57,12 @@ void main() {
       reason: 'one box ticked and the header still does not say one',
     );
     // The bag line under the header counts the same way and had the same bug.
+    final all = model.items(returning: false);
+    final firstBag = all.where((i) => i.entry.$1 == all.first.entry.$1).length;
     expect(
-      find.text('1 of 26'),
+      find.text('1 of $firstBag'),
       findsOneWidget,
-      reason: 'the day bag line did not follow the tick either',
+      reason: 'the bag line did not follow the tick either',
     );
 
     await t.tap(find.byType(Checkbox).at(1));

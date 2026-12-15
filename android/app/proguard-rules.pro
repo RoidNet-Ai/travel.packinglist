@@ -16,3 +16,18 @@
     java.lang.Object writeReplace();
     java.lang.Object readResolve();
 }
+
+# WorkManager: R8 must not strip the generated database implementation,
+# or the release build crashes on open (securityplusprep lesson).
+-keep class androidx.work.** { *; }
+-keep class * extends androidx.work.ListenableWorker { *; }
+-keep class androidx.room.** { *; }
+-dontwarn androidx.work.**
+# Google Mobile Ads and Play services
+-keep class com.google.android.gms.ads.** { *; }
+-dontwarn com.google.android.gms.**
+# RevenueCat / Play Billing
+-keep class com.revenuecat.** { *; }
+-keep class com.android.billingclient.** { *; }
+-dontwarn com.revenuecat.**
+-dontwarn com.android.billingclient.**

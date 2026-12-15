@@ -1,21 +1,37 @@
-/// The one product this app sells, and what a buyer gets for it.
-///
-/// A one-time purchase, not a subscription: every competitor in this niche
-/// runs auto-renew and their reviews are full of complaints about it, so a
-/// single price is the honest offer here.
+/// The products this app sells, identical in code, Google Play, the App
+/// Store and RevenueCat. One US base price per product; the stores equalise
+/// it across territories.
 abstract final class IapConfig {
-  static const lifetimeId = 'packing_pack_lifetime';
+  static const weeklyId = 'pro_weekly';
+  static const monthlyId = 'pro_monthly';
+  static const yearlyId = 'pro_yearly';
+  static const yearlyDiscountId = 'pro_yrdisc';
+  static const lifetimeId = 'pro_lifetime';
+  static const lifetimeDiscountId = 'pro_lifetime_discount';
   static const entitlementId = 'pro';
 
-  /// Trip templates anyone can use without paying. The rest are the paid tier.
-  static const int freeTemplates = 2;
+  /// Every product, in paywall order. The discounted yearly plan is the
+  /// default selection: best value against the packing-list market.
+  static const productIds = <String>[
+    weeklyId,
+    monthlyId,
+    yearlyId,
+    yearlyDiscountId,
+    lifetimeId,
+    lifetimeDiscountId,
+  ];
+
+  /// Trip templates anyone can use without paying: 35% of the eight
+  /// templates, rounded up (3 of 8), under the 100-per-section cap. The
+  /// rest are the paid tier; a rewarded ad unlocks one more template.
+  static const int freeTemplates = 3;
 
   static const titleEn = 'Packing List Plus';
   static const titleAr = 'قائمة السفر بلس';
   static const benefitEn =
-      'All eight trip templates, including family visits, Umrah, camping and '
-      'work trips.';
+      'All eight trip templates, including family visits, Umrah, camping '
+      'and work trips, with every ad removed.';
   static const benefitAr =
-      'قوالب الرحلات الثمانية كلها، ومنها زيارة الأهل والعمرة والتخييم ورحلة '
-      'العمل.';
+      'قوالب الرحلات الثمانية كلها، ومنها زيارة الأهل والعمرة والتخييم '
+      'ورحلة العمل، مع إزالة كل الإعلانات.';
 }
