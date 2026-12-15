@@ -35,13 +35,15 @@ def http(method, path, body=None):
             return e.code, {"raw": payload[:400]}
 
 
+PROJECT_ID = "proj6899cebe"
+
+
 def project(create=False):
-    st, data = http("GET", "/projects?limit=100")
+    st, data = http("GET", f"/projects/{PROJECT_ID}")
     print("PROJECTS", st)
-    for p in data.get("items", []):
-        if p.get("name") == NAME:
-            print("PROJECT", p["id"], p["name"])
-            return p
+    if st < 400 and data.get("id"):
+        print("PROJECT", data["id"], data.get("name"))
+        return data
     if create:
         st, data = http("POST", "/projects", {"name": NAME})
         print("PROJECT_CREATE", st,
@@ -183,7 +185,7 @@ def align():
                 st, data = http(
                     "POST",
                     f"/projects/{pid}/offerings/{off['id']}/packages",
-                    {"lookup_key": key, "display_name": sid, "position": 0})
+                    {"lookup_key": key, "display_name": sid, "position": 1})
                 print("PACKAGE_CREATE", lookup, key, st,
                       json.dumps(data)[:300] if st >= 400 else data.get("id"))
                 if st >= 400:
