@@ -16,7 +16,8 @@ class RevenueCatOffers implements StoreOffers {
     return UpgradeOffer(
       productId: productId,
       priceLabel: price,
-      purchase: () => store.buy(productId),
+      purchase: () async =>
+          await store.buy(productId) == PurchaseOutcome.success,
       restore: () => store.restore(),
     );
   }
