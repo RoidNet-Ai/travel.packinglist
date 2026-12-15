@@ -156,7 +156,7 @@ def state():
         for s in subs.get("data", []):
             print("SUB", s["attributes"].get("productId"),
                   s["attributes"].get("state"))
-    st, iaps = http("GET", f"/v2/apps/{aid}/inAppPurchases?limit=200")
+    st, iaps = http("GET", f"/v1/apps/{aid}/inAppPurchasesV2?limit=200")
     for i in iaps.get("data", []):
         print("IAP", i["attributes"].get("productId"),
               i["attributes"].get("state"))
@@ -302,7 +302,7 @@ def products():
                     break
             else:
                 print("SUB_PRICES_ALL", pid, len(eq) + 1)
-    st, iaps = http("GET", f"/v2/apps/{aid}/inAppPurchases?limit=200")
+    st, iaps = http("GET", f"/v1/apps/{aid}/inAppPurchasesV2?limit=200")
     have_iaps = {i["attributes"]["productId"]: i for i in iaps.get("data", [])}
     for pid, (usd, en, ar) in IAPS.items():
         iap = have_iaps.get(pid)
@@ -415,8 +415,7 @@ def listings():
             "GET", f"/v1/appInfos/{info['id']}/appInfoLocalizations")
         have_i = {l["attributes"]["locale"]: l for l in ilocs.get("data", [])}
         for locale in ("en-US", "ar-SA"):
-            attrs = {"name": read_meta(locale, "name.txt"),
-                     "subtitle": read_meta(locale, "subtitle.txt"),
+            attrs = {"subtitle": read_meta(locale, "subtitle.txt"),
                      "privacyPolicyUrl":
                          "https://roidnet.com/links/app-privacy.html"}
             if locale in have_i:
