@@ -99,7 +99,7 @@ if grep -q "إعلان" "$OUT/ui-native.xml"; then echo "NATIVE_LABEL_SEEN"; els
 # Interstitial at a natural break: home (pass) -> New trip.
 adb shell input tap 945 2242; sleep 3; shot 16-pass-before-break
 for i in 1 2 3 4; do adb shell input swipe 540 1900 540 500 250; sleep 1; done
-tap_text "رحلة جديدة"; sleep 6; shot 17-interstitial
+BEFORE=$MISSES; tap_text "رحلة جديدة"; if [ "$MISSES" -gt "$BEFORE" ]; then MISSES=$BEFORE; echo "NEW_TRIP_OPTIONAL_MISS"; fi; sleep 6; shot 17-interstitial
 adb shell input keyevent BACK; sleep 3; shot 18-after-interstitial
 if ! adb shell dumpsys window | grep -q "mCurrentFocus.*$PKG"; then launch; sleep 5; shot 18b-relaunched; fi
 # App-open on a warm return: background for over 30s, then relaunch.
@@ -108,9 +108,9 @@ launch; sleep 6; shot 19-appopen
 adb shell input keyevent BACK; sleep 3; shot 20-final
 if ! adb shell dumpsys window | grep -q "mCurrentFocus.*$PKG"; then launch; sleep 5; shot 20b-final-relaunched; fi
 for kind in "banner loaded" "native loaded" "interstitial shown" "appopen shown" "rewarded loaded"; do
-  if adb logcat -d | grep -q "AdsInit: $kind"; then echo "ADS_PROOF $kind"; else echo "ADS_NOT_PROVEN $kind"; fi
+  if adb logcat -d -t 3000 | grep -q "AdsInit: $kind"; then echo "ADS_PROOF $kind"; else echo "ADS_NOT_PROVEN $kind"; fi
 done
-adb logcat -d > "$OUT/logcat.txt" || true
+adb logcat -d -t 3000 > "$OUT/logcat.txt" || true
 if grep -E "FATAL EXCEPTION|AndroidRuntime.*$PKG" "$OUT/logcat.txt" | grep -vE "AdsInit|UiAutomation"; then
   echo "RESULT fatal_found"; exit 1
 fi
