@@ -47,13 +47,27 @@ jobs:
             echo "SIGNING=debug-fallback" >> "$GITHUB_ENV"
             echo "::warning::keystore secrets missing; release APK uses debug signing for Muhammad's test only"
           fi
-      - name: Build release APK (R8 on, clean)
+      - name: Fetch RevenueCat public SDK keys (projc35d44ab, masked)
         env:
-          RC_ANDROID: ${{ secrets.RC_ANDROID_KEY }}
+          REVENUECAT_DEV_KEY: ${{ secrets.REVENUECAT_DEV_KEY }}
+        run: python3 tools/store/rc_tool.py sdk-keys
+      - name: Build release APK (R8 on, clean)
         run: |
-          flutter build apk --release --dart-define=RC_ANDROID_KEY="$RC_ANDROID"
+          flutter build apk --release --dart-define=RC_ANDROID_KEY="${RC_ANDROID_KEY:-}" --dart-define=RC_IOS_KEY="${RC_IOS_KEY:-}"
           ls -lh build/app/outputs/flutter-apk/app-release.apk
           grep '^version:' pubspec.yaml
+          # Prove the shipped APK carries the projc35d44ab key (masked).
+          python3 - <<'PYEOF'
+          import os, zipfile
+          key = os.environ.get("RC_ANDROID_KEY", "").encode()
+          assert key, "RC_ANDROID_KEY missing after fetch step"
+          with zipfile.ZipFile("build/app/outputs/flutter-apk/app-release.apk") as z:
+              names = [n for n in z.namelist() if n.endswith("libapp.so")]
+              assert names, "libapp.so not found in APK"
+              found = any(key in z.read(n) for n in names)
+          print("APK_KEY_MATCH", found)
+          assert found, "APK does not contain the fetched RevenueCat key"
+          PYEOF
       - uses: actions/upload-artifact@v4
         with:
           name: release-apk
@@ -95,5 +109,5 @@ jobs:
           version=$(grep '^version:' pubspec.yaml | awk '{print $2}')
           python3 tools/store/send_telegram.py \
             build/app/outputs/flutter-apk/app-release.apk \
-            "travel.packinglist $version — جاهز لفحصك محمد. ٣ قوالب مجانية من ٨، والباقي مقفل أو بإعلان مكافأة. لا رفع قبل فحصك."
+            "travel.packinglist $version — الجديد لفحصك محمد: واجهة خطوة بخطوة، البانر فوق الشريط السفلي، زر إعلان الجائزة ظاهر، وعرض خصم عند إغلاق الشراء. النسخة 1.0.0+3 مستبدَلة لا تفحصها. لا رفع قبل فحصك."
           echo "TELEGRAM_SENT $version"
