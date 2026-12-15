@@ -9,6 +9,7 @@ PKG=com.roidnet.travel.packinglist
 APK=build/app/outputs/flutter-apk/app-release.apk
 OUT=build/release-walk
 mkdir -p "$OUT"
+MISSES=0
 adb install -r "$APK" | tee "$OUT/install.txt"
 adb shell pm clear "$PKG" || true
 adb logcat -c || true
@@ -23,7 +24,7 @@ tap_text() {
 import re, sys
 text, path = sys.argv[1], sys.argv[2]
 xml = open(path, encoding="utf-8", errors="replace").read()
-for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
+for m in re.finditer(r'(?:text|content-desc)="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
     if text.lower() in m.group(1).lower():
         x = (int(m.group(2)) + int(m.group(4))) // 2
         y = (int(m.group(3)) + int(m.group(5))) // 2
@@ -31,10 +32,10 @@ for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]
         break
 PY
   read -r x y < "$OUT/tap.txt" || true
-  if [ -n "${x:-}" ]; then adb shell input tap "$x" "$y"; echo "TAP $1 $x $y"; else echo "TAP_MISS $1"; fi
+  if [ -n "${x:-}" ]; then adb shell input tap "$x" "$y"; echo "TAP $1 $x $y"; else echo "TAP_MISS $1"; MISSES=$((MISSES+1)); fi
   sleep 3
 }
-launch; sleep 8; shot 01-home
+launch; sleep 14; shot 01-home
 # Step 1 must name itself, count the free templates and show the rewarded
 # entry before anything is exhausted; the banner sits above the bottom bar
 # in the same frame.
@@ -64,4 +65,6 @@ if grep -E "FATAL EXCEPTION|AndroidRuntime.*$PKG" "$OUT/logcat.txt" | grep -vE "
   echo "RESULT fatal_found"; exit 1
 fi
 grep -E "AdsInit:" "$OUT/logcat.txt" | tail -3 || true
+echo "TAP_MISSES $MISSES"
+if [ "$MISSES" -gt 0 ]; then echo "RESULT tap_miss"; exit 1; fi
 echo "RESULT release_walk_ok"
