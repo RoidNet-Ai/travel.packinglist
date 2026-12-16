@@ -9,10 +9,10 @@ def get(p,**kw):
     r=requests.get(B+p,headers=H,params=kw); print('GET',p,r.status_code); return r.json().get('data',[])
 def upload(kind,ver_id):
     # kind: subscriptionVersionReviewScreenshots / inAppPurchaseVersionReviewScreenshots
-    rel='subscriptionVersion' if kind.startswith('subscription') else 'inAppPurchaseVersion'
+    rel='subscription' if kind.startswith('subscription') else 'inAppPurchase'
     body={'data':{'type':kind,'attributes':{'fileName':'paywall.png','fileSize':len(data)},
       'relationships':{rel:{'data':{'type':rel+'s','id':ver_id}}}}}
-    ver='v2' if kind.startswith('inApp') else 'v1'
+    ver='v1'
     r=requests.post(f'{B}/{ver}/{kind}',headers=H,json=body); print('RESERVE',kind,ver_id,r.status_code,r.text[:300])
     if r.status_code>=400: return
     d=r.json()['data']; ops=d['attributes']['uploadOperations']
@@ -28,7 +28,7 @@ for g in get(f'/v1/apps/{APP}/subscriptionGroups'):
     for s in get(f"/v1/subscriptionGroups/{g['id']}/subscriptions"):
         for v in get(f"/v1/subscriptions/{s['id']}/versions"):
             print('SUB',s['attributes']['productId'],v['id'])
-            upload('subscriptionVersionReviewScreenshots',v['id'])
+            upload('subscriptionReviewScreenshots',s['id'])
 # IAPs + availability
 terr=[t['id'] for t in get('/v1/territories',limit=200)]
 print('TERRITORIES',len(terr))
@@ -40,5 +40,5 @@ for iap in get(f'/v1/apps/{APP}/inAppPurchasesV2',limit=50):
     r=requests.post(f'{B}/v1/inAppPurchaseAvailabilities',headers=H,json=body)
     print('IAP_AVAIL',r.status_code,r.text[:200])
     for v in get(f"/v2/inAppPurchases/{iap['id']}/versions"):
-        upload('inAppPurchaseVersionReviewScreenshots',v['id'])
+        upload('inAppPurchaseReviewScreenshots',iap['id'])
 print('RESULT review screenshots + IAP availability done')
