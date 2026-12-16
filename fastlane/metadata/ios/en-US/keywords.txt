@@ -1,1 +1,1 @@
-travel,checklist,luggage,umrah,holiday,beach,carry on,vacation,camping,winter,suitcase
+travel,checklist,luggage,umrah,holiday,beach,vacation,camping,winter,suitcase,bag,family,return,kids

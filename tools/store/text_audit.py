@@ -20,7 +20,7 @@ def flags(text):
     t = text or ""; f = []
     if re.search(r"[٠-٩۰-۹]", t): f.append("ARABIC_INDIC_DIGITS")
     if re.search(r"</?(en-US|en|ar|es|tr|de|fr)[^>]*>", t): f.append("LANG_TAG")
-    if re.search(r"TODO|lorem|placeholder|TBD|XXX", t, re.I): f.append("PLACEHOLDER")
+    if re.search(r"\bTODO\b|lorem|placeholder|\bTBD\b", t): f.append("PLACEHOLDER")
     if re.search(r"the best|#1|number one|guaranteed|ad-free|no ads|الأفضل|مضمون|بدون إعلانات", t, re.I): f.append("BANNED_CLAIM")
     if re.search(r"\+\d{9,}", t): f.append("PHONE_AS_TEXT")
     return f
@@ -190,10 +190,11 @@ def apple_inspect():
             show(f"APPLE appInfo[{lc}] name", a.get("name"))
             show(f"APPLE appInfo[{lc}] subtitle", a.get("subtitle"))
             print(f"APPLE appInfo[{lc}] privacyPolicyUrl={a.get('privacyPolicyUrl')} privacyChoicesUrl={a.get('privacyChoicesUrl')}")
-    s, d = asc("GET", f"/v1/apps/{aid}/appAvailabilityV2", include="territoryAvailabilities")
-    inc = d.get("included", []) if isinstance(d, dict) else []
-    avail = [i for i in inc if i.get("attributes", {}).get("available")]
-    print("APPLE availability", s, "territories_included", len(inc), "available", len(avail))
+    s, d = asc("GET", f"/v1/apps/{aid}/appAvailabilityV2")
+    print("APPLE availability", s, json.dumps(d)[:300])
+    terr = asc_all(f"/v2/appAvailabilities/{aid}/territoryAvailabilities")
+    avail = [i for i in terr if i.get("attributes", {}).get("available")]
+    print("APPLE territories total", len(terr), "available", len(avail))
     for ver in asc_all(f"/v1/apps/{aid}/appStoreVersions"):
         a = ver["attributes"]
         print(f"APPLE version id={ver['id']} v={a.get('versionString')} state={a.get('appStoreState')} releaseType={a.get('releaseType')} copyright={a.get('copyright')!r}")

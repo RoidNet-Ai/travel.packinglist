@@ -1,0 +1,5 @@
+What's New in Version 1.0.3
+
+- Clearer home screen: the title now sits on a clean background, easy to read
+- Step-by-step packing lists for 8 trip types, 3 of them free
+- Separate outgoing and return checklists, split by bag and traveller
