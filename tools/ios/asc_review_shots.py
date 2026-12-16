@@ -11,7 +11,7 @@ def upload(kind,ver_id):
     # kind: subscriptionVersionReviewScreenshots / inAppPurchaseVersionReviewScreenshots
     rel='subscription' if kind.startswith('subscription') else 'inAppPurchaseV2'
     body={'data':{'type':kind,'attributes':{'fileName':'paywall.png','fileSize':len(data)},
-      'relationships':{rel:{'data':{'type':rel+'s','id':ver_id}}}}}
+      'relationships':{rel:{'data':{'type':('subscriptions' if rel=='subscription' else 'inAppPurchases'),'id':ver_id}}}}}
     ver='v1'
     r=requests.post(f'{B}/{ver}/{kind}',headers=H,json=body); print('RESERVE',kind,ver_id,r.status_code,r.text[:300])
     if r.status_code>=400: return
