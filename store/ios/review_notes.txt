@@ -1,0 +1,30 @@
+Purpose and audience
+Packing List & Trip Templates is an offline packing checklist for families, in English and Arabic. Pick one of eight trip templates (city, beach, winter, family visit in Syria, family visit in Turkey, Umrah, camping, work), enter adults/children and conditions (rain, heat, laundry), and the app builds a list split by bag and traveller with separate outgoing and return checkmarks.
+
+No account / demo account
+No sign-in or registration; demoAccountRequired is false. All content is reachable immediately after launch.
+
+Free content, rewarded ads, and paid content
+Three templates are free: city break, beach and winter. The other five are locked; one rewarded video ad opens one locked template. Any Plus purchase opens all eight templates and removes every ad.
+
+In-app purchases (each unlocks the same Plus entitlement: all eight templates + remove every ad)
+- pro_weekly, pro_monthly, pro_yearly: auto-renewable subscriptions.
+- pro_yrdisc: auto-renewable welcome subscription.
+- pro_lifetime_pack: one-time lifetime purchase.
+- pro_lifetime_discount: one-time welcome lifetime purchase.
+Subscriptions auto-renew until cancelled in App Store account settings; Restore Purchases is in the paywall and Settings.
+
+External services
+- Google AdMob: banner, interstitial, app-open, native and rewarded ads, non-personalised on iOS, no tracking prompt.
+- RevenueCat: entitlement management only. Purchases use Apple In-App Purchase.
+Lists and notes stay on the device; no backend account.
+
+Regional differences
+None: same templates, free tier and products in every territory; only store-localized prices and interface language differ.
+
+Claims position
+The app makes no weather, visa, airline, medical or religious claims. The Umrah template only organises belongings.
+
+Contact: info@roidnet.com
+Privacy Policy: https://roidnet.com/links/app-privacy.html
+Terms of Use (EULA): https://roidnet.com/links/app-terms.html
