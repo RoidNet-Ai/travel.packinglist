@@ -9,7 +9,7 @@ def get(p,**kw):
     r=requests.get(B+p,headers=H,params=kw); print('GET',p,r.status_code); return r.json().get('data',[])
 def upload(kind,ver_id):
     # kind: subscriptionVersionReviewScreenshots / inAppPurchaseVersionReviewScreenshots
-    rel='subscription' if kind.startswith('subscription') else 'inAppPurchase'
+    rel='subscription' if kind.startswith('subscription') else 'inAppPurchaseV2'
     body={'data':{'type':kind,'attributes':{'fileName':'paywall.png','fileSize':len(data)},
       'relationships':{rel:{'data':{'type':rel+'s','id':ver_id}}}}}
     ver='v1'
