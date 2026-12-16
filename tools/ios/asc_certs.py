@@ -9,7 +9,7 @@ certs=r.json().get('data',[])
 for c in certs:
     a=c['attributes']; print(c['id'],a.get('certificateType'),a.get('name'),a.get('expirationDate'))
 if len(sys.argv)>1 and sys.argv[1]=='revoke-dev':
-    dev=[c for c in certs if 'DEVELOPMENT' in (c['attributes'].get('certificateType') or '')]
+    dev=[c for c in certs if 'DEVELOPMENT' in (c['attributes'].get('certificateType') or '') and 'Created via API' in (c['attributes'].get('name') or '')]
     dev.sort(key=lambda c:c['attributes'].get('expirationDate') or '')
     # Keep the two longest-lived development certs; revoke the rest so
     # automatic signing can create one for this bundle.
