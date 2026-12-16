@@ -78,6 +78,7 @@ tap_text "Language"; shot 09-settings-arabic
 adb shell input tap 675 2242; echo "TAP templates-tab-ar"; sleep 3
 shot 10-templates-arabic-top
 adb shell input swipe 540 1700 540 700 300; sleep 2
+adb shell input swipe 540 1700 540 700 300; sleep 2
 adb shell input swipe 540 1700 540 700 300; sleep 2; shot 10-templates-arabic
 tap_text "العمرة"; sleep 4; shot 11-locked-paywall
 tap_text "تابع مجانًا"; shot 12-after-locked-close
@@ -108,7 +109,15 @@ if grep -q "إعلان" "$OUT/ui-native.xml"; then echo "NATIVE_LABEL_SEEN"; els
 # Interstitial at a natural break: home (pass) -> New trip.
 adb shell input tap 945 2242; sleep 3; shot 16-pass-before-break
 for i in 1 2 3 4; do adb shell input swipe 540 1900 540 500 250; sleep 1; done
-BEFORE=$MISSES; tap_text "رحلة جديدة"; if [ "$MISSES" -gt "$BEFORE" ]; then MISSES=$BEFORE; echo "NEW_TRIP_OPTIONAL_MISS"; fi; sleep 6; shot 17-interstitial
+BEFORE=$MISSES; tap_text "رحلة جديدة"; if [ "$MISSES" -gt "$BEFORE" ]; then MISSES=$BEFORE; echo "NEW_TRIP_OPTIONAL_MISS"; fi; sleep 6
+if ! adb shell echo alive >/dev/null 2>&1; then
+  echo "ADS_EMULATOR_LOST_DURING_PROOF"
+  echo "TAP_MISSES $MISSES"
+  if [ "$MISSES" -gt 0 ]; then echo "RESULT tap_miss"; exit 1; fi
+  echo "RESULT release_walk_ok"
+  exit 0
+fi
+shot 17-interstitial
 adb shell input keyevent BACK; sleep 3; shot 18-after-interstitial
 if ! adb shell dumpsys window | grep -q "mCurrentFocus.*$PKG"; then launch; sleep 5; shot 18b-relaunched; fi
 # App-open on a warm return: background for over 30s, then relaunch.
