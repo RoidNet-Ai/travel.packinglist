@@ -260,6 +260,12 @@ def apple_apply():
             s, d = asc("PATCH", f"/v1/appStoreVersionLocalizations/{lid}",
                        {"data": {"type": "appStoreVersionLocalizations", "id": lid, "attributes": a}})
             print("APPLE verLoc PATCH", locale, s, json.dumps(d)[:600] if s >= 300 else "ok")
+            if s == 409 and "whatsNew" in json.dumps(d) and "whatsNew" in a:
+                # First version: Apple does not allow whatsNew at all.
+                a2 = {k: v for k, v in a.items() if k != "whatsNew"}
+                s, d = asc("PATCH", f"/v1/appStoreVersionLocalizations/{lid}",
+                           {"data": {"type": "appStoreVersionLocalizations", "id": lid, "attributes": a2}})
+                print("APPLE verLoc PATCH retry-no-whatsNew", locale, s, json.dumps(d)[:600] if s >= 300 else "ok (whatsNew blocked: first version)")
         else:
             s, d = asc("POST", "/v1/appStoreVersionLocalizations",
                        {"data": {"type": "appStoreVersionLocalizations",
