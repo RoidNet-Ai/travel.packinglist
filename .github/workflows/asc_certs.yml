@@ -1,0 +1,26 @@
+name: ASC certificates (list / revoke old dev)
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [list, revoke-dev]
+        default: list
+permissions:
+  contents: read
+jobs:
+  certs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASC_KEY_ID: XNCL6YSP92
+      ASC_ISSUER_ID: b2ce6a35-e81a-49bf-8d70-71266b8ae739
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet pyjwt cryptography requests
+      - env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: python3 tools/ios/asc_certs.py "${{ inputs.mode }}"
