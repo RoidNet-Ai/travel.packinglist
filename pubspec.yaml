@@ -1,7 +1,7 @@
 name: travel_packinglist
 description: Offline packing lists for family trips.
 publish_to: none
-version: 1.0.2+5
+version: 1.0.3+6
 environment:
   sdk: ^3.14.0
 dependencies:

@@ -2,54 +2,41 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-/// Programmatic travel artwork: sky, sun, clouds, a dotted flight path, a
-/// plane and suitcases. Beautiful must not mean heavy — no image assets,
-/// just shapes, so the home hero and the trip pass feel alive while the
-/// step-by-step layout and one big action stay exactly as simple.
+/// Programmatic travel artwork for the hero's side strip: sky, sun, a
+/// dotted flight path, a plane and a suitcase.
+///
+/// Muhammad's readability rule (2026-12-16, from his screenshot of
+/// 1.0.2+5): text never sits on top of the artwork. The scene lives in
+/// its own narrow strip beside the text, so no plane, sun, suitcase or
+/// decorative dot can ever cross a letter, in Arabic or English.
 class TravelScenePainter extends CustomPainter {
-  const TravelScenePainter({this.compact = false, this.rtl = false});
-
-  /// Compact drops the suitcases, for the narrower trip-pass card.
-  final bool compact;
-
-  /// Mirrors the scene so art stays opposite the text in RTL.
-  final bool rtl;
+  const TravelScenePainter();
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    double mx(double f) => rtl ? w * (1 - f) : w * f;
 
-    // Sun with a soft halo, top corner.
-    final sunX = compact ? 0.10 : 0.86;
-    final sun = Offset(mx(sunX), h * 0.24);
-    final halo = compact ? 0.18 : 0.30;
-    final core = compact ? 0.09 : 0.16;
-    canvas.drawCircle(sun, h * halo, Paint()..color = const Color(0x33FFC24B));
-    canvas.drawCircle(sun, h * core, Paint()..color = const Color(0xCCFFC24B));
+    // Sun with a soft halo, top of the strip.
+    final sun = Offset(w * 0.68, h * 0.16);
+    canvas.drawCircle(sun, w * 0.34, Paint()..color = const Color(0x33FFC24B));
+    canvas.drawCircle(sun, w * 0.19, Paint()..color = const Color(0xCCFFC24B));
 
-    // Clouds: overlapping ellipses, low alpha so text stays readable.
+    // One quiet cloud, clear of everything else.
     final cloud = Paint()..color = const Color(0x2EFFFFFF);
-    for (final (cx, cy, s) in [
-      (0.16, 0.20, 1.0),
-      (0.55, 0.12, 0.7),
-      (0.72, 0.42, 0.55),
-    ]) {
-      final c = Offset(mx(cx), h * cy);
-      final r = h * 0.11 * s;
-      canvas.drawOval(
-        Rect.fromCenter(center: c, width: r * 3.4, height: r * 1.5),
-        cloud,
-      );
-      canvas.drawCircle(c + Offset(-r * 0.8, r * 0.25), r * 0.75, cloud);
-      canvas.drawCircle(c + Offset(r * 0.85, r * 0.2), r * 0.85, cloud);
-    }
+    final c = Offset(w * 0.34, h * 0.30);
+    final r = w * 0.13;
+    canvas.drawOval(
+      Rect.fromCenter(center: c, width: r * 3.4, height: r * 1.5),
+      cloud,
+    );
+    canvas.drawCircle(c + Offset(-r * 0.8, r * 0.25), r * 0.75, cloud);
+    canvas.drawCircle(c + Offset(r * 0.85, r * 0.2), r * 0.85, cloud);
 
-    // Dotted flight path arcing across the sky.
-    final start = Offset(mx(0.04), h * 0.78);
-    final control = Offset(mx(0.45), h * 0.02);
-    final end = Offset(mx(0.80), h * 0.30);
+    // Dotted flight path rising through the strip.
+    final start = Offset(w * 0.14, h * 0.66);
+    final control = Offset(w * 0.30, h * 0.34);
+    final end = Offset(w * 0.62, h * 0.40);
     final dot = Paint()..color = const Color(0xB3FFFFFF);
     Offset? last;
     for (var i = 0; i <= 40; i++) {
@@ -62,35 +49,22 @@ class TravelScenePainter extends CustomPainter {
             2 * (1 - t) * t * control.dy +
             t * t * end.dy,
       );
-      if (last == null || (p - last).distance > 13) {
-        canvas.drawCircle(p, 2.4, dot);
+      if (last == null || (p - last).distance > 11) {
+        canvas.drawCircle(p, 2.2, dot);
         last = p;
       }
     }
 
-    // The plane at the end of the path, tilted along its direction.
-    final planeDx = rtl ? -w * 0.045 : w * 0.045;
-    final planeAt = compact
-        ? Offset(mx(0.16), h * 0.20)
-        : end + Offset(planeDx, -h * 0.02);
-    final planeSize = compact ? 0.16 : 0.30;
-    _plane(canvas, planeAt, h * planeSize, -0.5);
+    // The plane at the end of the path.
+    _plane(canvas, end + Offset(w * 0.10, -h * 0.03), w * 0.52, -0.5);
 
-    if (!compact) {
-      // Two suitcases along the bottom edge, behind the text block.
-      _suitcase(
-        canvas,
-        Rect.fromLTWH(mx(0.86) - w * 0.20, h * 0.52, w * 0.20, h * 0.44),
-        const Color(0xFFFF8A3D),
-        const Color(0xFFE56B1F),
-      );
-      _suitcase(
-        canvas,
-        Rect.fromLTWH(mx(0.98) - w * 0.135, h * 0.64, w * 0.135, h * 0.32),
-        const Color(0xFF2EC4B6),
-        const Color(0xFF159E90),
-      );
-    }
+    // One suitcase standing at the bottom of the strip.
+    _suitcase(
+      canvas,
+      Rect.fromLTWH(w * 0.20, h * 0.74, w * 0.60, h * 0.22),
+      const Color(0xFFFF8A3D),
+      const Color(0xFFE56B1F),
+    );
   }
 
   void _plane(Canvas canvas, Offset center, double s, double angle) {
@@ -99,7 +73,6 @@ class TravelScenePainter extends CustomPainter {
     canvas.rotate(angle);
     final body = Paint()..color = Colors.white;
     final shade = Paint()..color = const Color(0xFFCDEFFF);
-    // Fuselage.
     final fuselage = Path()
       ..moveTo(-s * 0.55, 0)
       ..quadraticBezierTo(-s * 0.1, -s * 0.16, s * 0.42, -s * 0.10)
@@ -108,7 +81,6 @@ class TravelScenePainter extends CustomPainter {
       ..quadraticBezierTo(-s * 0.1, s * 0.16, -s * 0.55, 0)
       ..close();
     canvas.drawPath(fuselage, body);
-    // Main wing and tail fin.
     final wing = Path()
       ..moveTo(-s * 0.02, s * 0.04)
       ..lineTo(-s * 0.30, s * 0.42)
@@ -122,8 +94,7 @@ class TravelScenePainter extends CustomPainter {
       ..lineTo(-s * 0.50, -s * 0.32)
       ..lineTo(-s * 0.36, -s * 0.04)
       ..close();
-    canvas.drawPath(tail, const Color(0xFFFF8A3D).paint);
-    // Windows.
+    canvas.drawPath(tail, Paint()..color = const Color(0xFFFF8A3D));
     final win = Paint()..color = const Color(0xFF075864);
     for (var i = 0; i < 4; i++) {
       canvas.drawCircle(
@@ -137,7 +108,6 @@ class TravelScenePainter extends CustomPainter {
 
   void _suitcase(Canvas canvas, Rect r, Color fill, Color strap) {
     final radius = Radius.circular(r.width * 0.16);
-    // Handle.
     final handle = Paint()
       ..color = fill
       ..style = PaintingStyle.stroke
@@ -155,7 +125,6 @@ class TravelScenePainter extends CustomPainter {
       handle,
     );
     canvas.drawRRect(RRect.fromRectAndRadius(r, radius), Paint()..color = fill);
-    // Straps and a centre band.
     final band = Paint()..color = strap;
     canvas.drawRect(
       Rect.fromLTWH(r.left, r.top + r.height * 0.42, r.width, r.height * 0.16),
@@ -172,16 +141,12 @@ class TravelScenePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(TravelScenePainter oldDelegate) =>
-      oldDelegate.compact != compact;
+  bool shouldRepaint(TravelScenePainter oldDelegate) => false;
 }
 
-extension on Color {
-  Paint get paint => Paint()..color = this;
-}
-
-/// The hero backdrop: a living sky gradient with the painted scene on top.
-/// Content sits in [child]; the art never intercepts touches.
+/// The hero card: text on a calm, clean gradient, artwork confined to a
+/// side strip at the end edge (left in Arabic, right in English). The
+/// two never overlap, so every letter stays readable.
 class TravelHero extends StatelessWidget {
   const TravelHero({super.key, required this.child, this.compact = false});
 
@@ -197,23 +162,31 @@ class TravelHero extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF0E7C8C), Color(0xFF075864), Color(0xFF064856)],
+            colors: [Color(0xFF0B6B7A), Color(0xFF075864), Color(0xFF064856)],
           ),
         ),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: IgnorePointer(
-                child: CustomPaint(
-                  painter: TravelScenePainter(
-                    compact: compact,
-                    rtl: Directionality.of(context) == TextDirection.rtl,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: child),
+              // The art strip: its own panel, never behind the text.
+              Container(
+                key: const ValueKey('hero-art-strip'),
+                width: compact ? 68 : 92,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFF12879B), Color(0xFF0B6B7A)],
                   ),
                 ),
+                child: const IgnorePointer(
+                  child: CustomPaint(painter: TravelScenePainter()),
+                ),
               ),
-            ),
-            child,
-          ],
+            ],
+          ),
         ),
       ),
     );

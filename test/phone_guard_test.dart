@@ -21,7 +21,17 @@ void main() {
       '10185488';
 
   test('the WhatsApp URL is the Syrian number, in AppConfig only', () {
-    expect(AppConfig.whatsappUrl, contains('wa.me/$syrian'));
+    expect(AppConfig.whatsappUrl(ar: true), contains('wa.me/$syrian'));
+    expect(AppConfig.whatsappUrl(ar: false), contains('wa.me/$syrian'));
+    // Approved development-intent wording, never app-notes/feedback.
+    expect(
+      Uri.decodeComponent(AppConfig.whatsappUrl(ar: true)),
+      contains('أرغب في الاستفسار عن خدمات تطوير التطبيقات'),
+    );
+    expect(
+      Uri.decodeComponent(AppConfig.whatsappUrl(ar: false)),
+      contains('custom app development services'),
+    );
     for (final file
         in Directory('lib')
             .listSync(recursive: true)
