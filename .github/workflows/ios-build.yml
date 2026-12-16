@@ -170,7 +170,7 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = "$BUNDLE_ID"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")" = "$BUILD_NAME"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")" = "$BUILD_NUMBER"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :GADApplicationIdentifier' "$APP/Info.plist")" = "ca-app-pub-1953373847953177~1787674949"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :GADApplicationIdentifier' "$APP/Info.plist")" = "ca-app-pub-1953373847953177~6650933471"
           codesign -dv "$APP" 2>&1 | grep -E 'Authority|TeamIdentifier|Identifier' || true
           COUNT=$(strings "$APP/Frameworks/App.framework/App" | grep -c 'appl_' || true)
           echo "appl_ occurrences in App binary: $COUNT"
