@@ -28,7 +28,7 @@ for g in get(f'/v1/apps/{APP}/subscriptionGroups'):
     for s in get(f"/v1/subscriptionGroups/{g['id']}/subscriptions"):
         for v in get(f"/v1/subscriptions/{s['id']}/versions"):
             print('SUB',s['attributes']['productId'],v['id'])
-            upload('subscriptionReviewScreenshots',s['id'])
+            upload('subscriptionAppStoreReviewScreenshots',s['id'])
 # IAPs + availability
 terr=[t['id'] for t in get('/v1/territories',limit=200)]
 print('TERRITORIES',len(terr))
@@ -40,5 +40,5 @@ for iap in get(f'/v1/apps/{APP}/inAppPurchasesV2',limit=50):
     r=requests.post(f'{B}/v1/inAppPurchaseAvailabilities',headers=H,json=body)
     print('IAP_AVAIL',r.status_code,r.text[:200])
     for v in get(f"/v2/inAppPurchases/{iap['id']}/versions"):
-        upload('inAppPurchaseReviewScreenshots',iap['id'])
+        upload('inAppPurchaseAppStoreReviewScreenshots',iap['id'])
 print('RESULT review screenshots + IAP availability done')
