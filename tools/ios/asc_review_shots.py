@@ -12,7 +12,8 @@ def upload(kind,ver_id):
     rel='subscriptionVersion' if kind.startswith('subscription') else 'inAppPurchaseVersion'
     body={'data':{'type':kind,'attributes':{'fileName':'paywall.png','fileSize':len(data)},
       'relationships':{rel:{'data':{'type':rel+'s','id':ver_id}}}}}
-    r=requests.post(f'{B}/v1/{kind}',headers=H,json=body); print('RESERVE',kind,ver_id,r.status_code,r.text[:300])
+    ver='v2' if kind.startswith('inApp') else 'v1'
+    r=requests.post(f'{B}/{ver}/{kind}',headers=H,json=body); print('RESERVE',kind,ver_id,r.status_code,r.text[:300])
     if r.status_code>=400: return
     d=r.json()['data']; ops=d['attributes']['uploadOperations']
     for op in ops:
@@ -20,12 +21,12 @@ def upload(kind,ver_id):
         rr=requests.request(op['method'],op['url'],data=chunk,headers={h['name']:h['value'] for h in op.get('requestHeaders',[])})
         print('UPLOAD chunk',rr.status_code)
     md5=hashlib.md5(data).hexdigest()
-    r=requests.patch(f"{B}/v1/{kind}/{d['id']}",headers=H,json={'data':{'type':kind,'id':d['id'],'attributes':{'uploaded':True,'sourceFileChecksum':md5}}})
+    r=requests.patch(f"{B}/{ver}/{kind}/{d['id']}",headers=H,json={'data':{'type':kind,'id':d['id'],'attributes':{'uploaded':True,'sourceFileChecksum':md5}}})
     print('COMMIT',kind,r.status_code,r.text[:200])
 # subscriptions
 for g in get(f'/v1/apps/{APP}/subscriptionGroups'):
     for s in get(f"/v1/subscriptionGroups/{g['id']}/subscriptions"):
-        for v in get(f"/v2/subscriptions/{s['id']}/versions"):
+        for v in get(f"/v1/subscriptions/{s['id']}/versions"):
             print('SUB',s['attributes']['productId'],v['id'])
             upload('subscriptionVersionReviewScreenshots',v['id'])
 # IAPs + availability
