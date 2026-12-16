@@ -8,7 +8,7 @@ WHAT IS INSIDE
 - Outgoing and return lists with separate checkmarks. The return list adds a room sweep, so nothing is left behind.
 - Anything you missed is noted, and shows up on your next trip.
 - Three conditions you can switch on: rain, heat, laundry.
-- Works offline. No account, no analytics.
+- Works offline. No account needed.
 
 WHAT THIS APP DOES NOT DO
 No weather feed and no destination lookup, so it never guesses what the forecast will be. It does not book anything, and it asks for nothing beyond the counts and conditions you type in.
@@ -17,8 +17,10 @@ Lists and notes stay on the device.
 
 Arabic and English are both included.
 
+Three templates are free: city break, beach and winter. Packing List Plus opens all eight templates and removes every ad. A locked template can also open with one rewarded ad.
+
 Contains ads (Google AdMob).
 
-Support: info@roidnet.com · +905510185488
+Support: info@roidnet.com
 Privacy Policy: https://roidnet.com/links/app-privacy.html
 Terms of Use (EULA): https://roidnet.com/links/app-terms.html
