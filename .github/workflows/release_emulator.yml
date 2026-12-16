@@ -109,5 +109,5 @@ jobs:
           version=$(grep '^version:' pubspec.yaml | awk '{print $2}')
           python3 tools/store/send_telegram.py \
             build/app/outputs/flutter-apk/app-release.apk \
-            "travel.packinglist $version — الجديد لفحصك محمد: واجهة خطوة بخطوة، البانر فوق الشريط السفلي، زر إعلان الجائزة ظاهر، وعرض خصم عند إغلاق الشراء. النسخة 1.0.0+3 مستبدَلة لا تفحصها. لا رفع قبل فحصك."
+            "travel.packinglist $version — الجديد لفحصك محمد: الكتابة صارت واضحة، الرسمة بجانب النص لا فوقه. النسخة 1.0.2+5 مستبدَلة لا تفحصها. لا رفع قبل فحصك."
           echo "TELEGRAM_SENT $version"

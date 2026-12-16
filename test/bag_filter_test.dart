@@ -36,6 +36,8 @@ void main() {
     // The bag summary sits on the pass.
     final bag = find.text('حقيبة اليد');
     expect(bag, findsWidgets);
+    await tester.ensureVisible(bag.first);
+    await tester.pumpAndSettle();
     await tester.tap(bag.first);
     await tester.pumpAndSettle();
 
