@@ -136,10 +136,10 @@ jobs:
         if: inputs.mode == 'upload-draft' && inputs.aab_run_id == ''
         run: |
           flutter pub get
-          if [ -z "$REVENUECAT_ANDROID_KEY" ]; then echo "::error::REVENUECAT_ANDROID_KEY absent: paywall would show purchases unavailable"; exit 1; fi
+          if [ -z "$RC_ANDROID_KEY" ]; then echo "::error::RC_ANDROID_KEY absent: paywall would show purchases unavailable"; exit 1; fi
           flutter build appbundle --release \
-            --dart-define=REVENUECAT_ANDROID_KEY="$REVENUECAT_ANDROID_KEY" \
-            --dart-define=REVENUECAT_IOS_KEY="${REVENUECAT_IOS_KEY:-}"
+            --dart-define=RC_ANDROID_KEY="$RC_ANDROID_KEY" \
+            --dart-define=RC_IOS_KEY="${RC_IOS_KEY:-}"
           bundle=build/app/outputs/bundle/release/app-release.aab
           test -f "$bundle" || { echo "::error::no bundle at $bundle"; exit 1; }
           keytool -printcert -jarfile "$bundle" > "$RUNNER_TEMP/cert.txt"
