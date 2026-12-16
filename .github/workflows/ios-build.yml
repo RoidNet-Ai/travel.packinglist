@@ -59,8 +59,8 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           test -n "$ASC_KEY_P8" || { echo "::error::ASC_KEY_P8 secret is empty for this repo"; exit 1; }
-          test -n "$REVENUECAT_IOS_KEY" || { echo "::error::REVENUECAT_IOS_KEY missing after sdk-keys fetch"; exit 1; }
-          echo "ASC_KEY_P8 present (len ${#ASC_KEY_P8}), REVENUECAT_IOS_KEY present"
+          test -n "$RC_IOS_KEY" || { echo "::error::RC_IOS_KEY missing after sdk-keys fetch"; exit 1; }
+          echo "ASC_KEY_P8 present (len ${#ASC_KEY_P8}), RC_IOS_KEY present"
           # The API key file lives only in RUNNER_TEMP, never in the workspace.
           umask 077
           python3 - <<'PY'
@@ -118,8 +118,8 @@ jobs:
         run: |
           flutter build ios --release --no-codesign \
             --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER" \
-            --dart-define=REVENUECAT_IOS_KEY="$REVENUECAT_IOS_KEY" \
-            --dart-define=REVENUECAT_ANDROID_KEY="${REVENUECAT_ANDROID_KEY:-}"
+            --dart-define=RC_IOS_KEY="$RC_IOS_KEY" \
+            --dart-define=RC_ANDROID_KEY="${RC_ANDROID_KEY:-}"
           # Flutter pads --build-name=1.0 to 1.0.0 in Generated.xcconfig, but
           # the App Store Connect version is 1.0 and asc_publish matches the
           # build's pre-release version against it. Pin the exact string the
