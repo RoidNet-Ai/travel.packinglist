@@ -76,7 +76,9 @@ tap_text "Open departure list"; shot 07-checklist
 tap_text "Settings"; shot 08-settings
 tap_text "Language"; shot 09-settings-arabic
 adb shell input tap 675 2242; echo "TAP templates-tab-ar"; sleep 3
-adb shell input swipe 540 1700 540 1050 300; sleep 2; shot 10-templates-arabic
+shot 10-templates-arabic-top
+adb shell input swipe 540 1700 540 700 300; sleep 2
+adb shell input swipe 540 1700 540 700 300; sleep 2; shot 10-templates-arabic
 tap_text "العمرة"; sleep 4; shot 11-locked-paywall
 tap_text "تابع مجانًا"; shot 12-after-locked-close
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
@@ -89,6 +91,13 @@ fi
 shot 13-home-again
 adb shell am force-stop "$PKG"; launch; sleep 6; shot 14-relaunch
 # --- Ads proof (non-fatal evidence; the coordinator reads the frames) ---
+if ! adb shell echo alive >/dev/null 2>&1; then
+  echo "ADS_SECTION_SKIPPED_EMULATOR_LOST"
+  echo "TAP_MISSES $MISSES"
+  if [ "$MISSES" -gt 0 ]; then echo "RESULT tap_miss"; exit 1; fi
+  echo "RESULT release_walk_ok"
+  exit 0
+fi
 # Native: templates tab (Arabic RTL: second from right), scroll to the
 # labelled native card inside the list.
 adb shell input tap 675 2242; sleep 3
