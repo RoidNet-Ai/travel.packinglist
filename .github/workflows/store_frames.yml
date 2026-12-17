@@ -1,0 +1,36 @@
+name: Store frames
+
+# Renders store/frames/<lang> from the app's own UI with test/store_frames_test.dart,
+# so store art can be rebuilt on a runner instead of a device. The emulator walk
+# is the fallback for real-device captures; this is the deterministic path.
+on:
+  workflow_dispatch:
+    inputs:
+      langs:
+        description: 'Languages to render, space separated (en ar)'
+        required: false
+        default: 'en ar'
+
+jobs:
+  frames:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Render frames
+        run: |
+          for L in ${{ github.event.inputs.langs || 'en ar' }}; do
+            echo "== $L"
+            FRAME_LANG=$L STORE_FRAMES=1 flutter test test/store_frames_test.dart
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store-frames
+          path: store/frames/
+          if-no-files-found: warn
