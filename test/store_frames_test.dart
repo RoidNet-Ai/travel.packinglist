@@ -114,6 +114,8 @@ void main() {
       ),
     );
     await t.pump();
+    // ignore: avoid_print
+    print('DIAG TEXT ${find.byType(Text).evaluate().map((e) => (e.widget as Text).data).where((s) => s != null).join(" | ")}');
     final launch = await t.runAsync(() => _png(t));
     await t.pumpAndSettle();
     final frame = await t.runAsync(() => _png(t));
