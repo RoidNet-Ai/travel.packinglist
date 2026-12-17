@@ -7,8 +7,27 @@ pkg=com.roidnet.travel.packinglist
 out=build/emulator-shots
 mkdir -p "$out"
 
-shot() { adb exec-out screencap -p > "$out/$1.png" || true; echo "captured $1"; }
-tap() { adb shell input tap "$1" "$2" || true; sleep "${3:-2}"; }
+# A capture only counts if the app is in front. The walk used to swallow every
+# adb failure with `|| true`, so a step that left the app produced home-screen
+# frames and the run still went green: on 2026-12-17 the en run uploaded three
+# real screens and nine launcher shots. A bad capture now fails the run.
+shot() {
+  local name="$1" focus
+  if ! adb exec-out screencap -p > "$out/$name.png"; then
+    echo "::error::screencap failed for $name"; exit 1
+  fi
+  focus=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)
+  if [ -n "$focus" ] && ! echo "$focus" | grep -q "$pkg"; then
+    echo "::error::$name captured with the app not in front: $focus"; exit 1
+  fi
+  echo "captured $name"
+}
+tap() {
+  if ! adb shell input tap "$1" "$2"; then
+    echo "::error::tap $1,$2 failed"; exit 1
+  fi
+  sleep "${3:-2}"
+}
 
 dump_ui() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
@@ -108,7 +127,7 @@ shot 01-trip; dump_ui 01
 
 # 1. The suitcase, with items ticked off.
 tap_text "$L_CASE" 300 1400 5
-wait_node "$L_CASE|Packed|مؤكَّد" 60 || true
+wait_node "$L_CASE|Packed|مؤكَّد" 60
 shot 02-suitcase; dump_ui 02
 for y in 700 830 960 1090; do tap 90 "$y" 2; done
 shot 03-suitcase-ticked; dump_ui 03
