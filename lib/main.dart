@@ -193,6 +193,13 @@ String pctLabel(int n, {required bool ar}) =>
 /// Latin digits in every language (Muhammad, 2026-12-15).
 String arabicDigits(int n) => '$n';
 
+/// Rewrites Arabic-Indic digits in a formatted string as Latin digits, for the
+/// framework formatters that emit them and cannot be told otherwise.
+String latinDigits(String s) => s.replaceAllMapped(
+  RegExp(r'[\u0660-\u0669]'),
+  (m) => '${m[0]!.codeUnitAt(0) - 0x0660}',
+);
+
 class PackingApp extends StatefulWidget {
   const PackingApp({
     super.key,
@@ -960,9 +967,15 @@ class _PackingHomeState extends State<PackingHome> {
     ],
   );
 
+  // The user's rule: Latin digits in every language, Arabic included. The
+  // framework's Arabic date formatter emits Arabic-Indic digits ("١٢ يونيو"),
+  // so the label is converted back to Latin digits after it is formatted. The
+  // month name stays Arabic; only the numerals change.
   String dateLabel(DateTime? date) => date == null
       ? txt('Not set', 'غير محدد')
-      : MaterialLocalizations.of(context).formatMediumDate(date);
+      : latinDigits(
+          MaterialLocalizations.of(context).formatMediumDate(date),
+        );
 
   Future<void> editDate(bool returning) async {
     final now = DateUtils.dateOnly(DateTime.now());
