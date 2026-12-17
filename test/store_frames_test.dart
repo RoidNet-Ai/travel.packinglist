@@ -159,7 +159,18 @@ void main() {
     // language, so try the offsets that align a row edge with a bar edge and
     // keep the first one where nothing is cut.
     final list = find.byType(ListView).first;
-    final scrollable = t.state<ScrollableState>(find.byType(Scrollable).first);
+    // find.byType(Scrollable).first is whichever scrollable the tree reaches
+    // first, and the walk to this list leaves other routes and fields mounted:
+    // driving the wrong one left the list at offset 0 and reported a cut row
+    // that a real scroll would have cleared.
+    final scrollable = t.state<ScrollableState>(
+      find.descendant(of: list, matching: find.byType(Scrollable)).first,
+    );
+    // ignore: avoid_print
+    print(
+      'DIAG scrollables=${find.byType(Scrollable).evaluate().length} '
+      'maxScroll=${scrollable.position.maxScrollExtent}',
+    );
     final start = scrollable.position.pixels;
     final lines = find.byType(Text);
     List<double> cutLines(Rect viewport) {
