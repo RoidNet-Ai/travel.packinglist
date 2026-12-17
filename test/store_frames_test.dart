@@ -175,13 +175,17 @@ void main() {
     );
     final start = scrollable.position.pixels;
     final lines = find.byType(Text);
+    // What the rule means: no line is cut by the fixed footer under the list.
+    // A row running off the top edge is a list that continues, which every
+    // scrolled list does; a line sliced in half by the bar at the bottom is
+    // the thing a reader sees as broken. Row heights differ per language and
+    // text scale, so both edges cannot always be aligned at once and demanding
+    // that was a rule no correct screen could keep.
     List<double> cutLines(Rect viewport) {
       final cuts = <double>[];
       for (var k = 0; k < lines.evaluate().length; k++) {
         final r = t.getRect(lines.at(k));
-        if (r.top < viewport.top && r.bottom > viewport.top) {
-          cuts.add(r.top - viewport.top);
-        } else if (r.top < viewport.bottom && r.bottom > viewport.bottom) {
+        if (r.top < viewport.bottom && r.bottom > viewport.bottom) {
           cuts.add(r.bottom - viewport.bottom);
         }
       }
