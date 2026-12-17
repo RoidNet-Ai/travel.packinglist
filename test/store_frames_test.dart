@@ -200,6 +200,22 @@ void main() {
     }
     scrollable.position.jumpTo(offset);
     await t.pumpAndSettle();
+    if (cutLines(t.getRect(list)).isNotEmpty) {
+      final vp = t.getRect(list);
+      // ignore: avoid_print
+      print('DIAG lang=$lang start=$start offset=$offset viewport=$vp '
+          'candidates=${candidates.toList()}');
+      for (var k = 0; k < lines.evaluate().length; k++) {
+        final r = t.getRect(lines.at(k));
+        final cutTop = r.top < vp.top && r.bottom > vp.top;
+        final cutBottom = r.top < vp.bottom && r.bottom > vp.bottom;
+        if (cutTop || cutBottom) {
+          final w = lines.evaluate().elementAt(k).widget as Text;
+          // ignore: avoid_print
+          print('DIAG CUT "${w.data}" rect=$r cutTop=$cutTop cutBottom=$cutBottom');
+        }
+      }
+    }
     expect(
       cutLines(t.getRect(list)),
       isEmpty,
