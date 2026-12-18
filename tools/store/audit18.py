@@ -40,9 +40,9 @@ def rc():
                   "packages", len(pk.get("items", [])),
                   sorted(str(x.get("lookup_key")) for x in pk.get("items", [])))
         # customers: count only, no identifiers printed
-        for path in [f"/projects/{pid}/customers?limit=100",
-                     f"/projects/{pid}/metrics/overview",
-                     f"/projects/{pid}/subscriptions?limit=100"]:
+        st, d = http("GET", f"{B}/projects/{pid}/metrics/overview", headers=H)
+        print(" metrics", st, {m.get("id"): m.get("value") for m in d.get("metrics", [])})
+        for path in [f"/projects/{pid}/customers?limit=100"]:
             st, d = http("GET", B + path, headers=H)
             if "items" in d:
                 items = d["items"]
@@ -50,10 +50,13 @@ def rc():
                       "next", bool(d.get("next_page")),
                       "item_keys", sorted(items[0].keys()) if items else [])
                 if "customers" in path and items:
-                    # aggregate non-PII fields if present
-                    for f in ("active_subscriptions", "active_entitlements"):
-                        vals = [i.get(f) for i in items]
-                        print("   field", f, vals[:5])
+                    from collections import Counter
+                    for f in ("last_seen_platform", "last_seen_app_version", "last_seen_country"):
+                        print("   agg", f, dict(Counter(str(i.get(f)) for i in items)))
+                    print("   first_seen_range", min(str(i.get("first_seen_at")) for i in items),
+                          max(str(i.get("first_seen_at")) for i in items))
+                    print("   last_seen_range", min(str(i.get("last_seen_at")) for i in items),
+                          max(str(i.get("last_seen_at")) for i in items))
             else:
                 print(" ", path, st, json.dumps(d)[:300])
 
@@ -152,12 +155,12 @@ def play():
         tok = json.loads(r.read())["access_token"]
     H = {"Authorization": f"Bearer {tok}"}
     B = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.roidnet.travel.packinglist"
-    st, d = http("GET", f"{B}/oneTimeProducts?limit=100", headers=H)
+    st, d = http("GET", f"{B}/oneTimeProducts", headers=H)
     print("PLAY_OTPS", st)
     for p in d.get("oneTimeProducts", []):
         opts = [(o.get("purchaseOptionId"), o.get("state")) for o in p.get("purchaseOptions", [])]
         print(" otp", p.get("productId"), opts)
-    st, d = http("GET", f"{B}/subscriptions?limit=100", headers=H)
+    st, d = http("GET", f"{B}/subscriptions", headers=H)
     print("PLAY_SUBS", st)
     for p in d.get("subscriptions", []):
         print(" sub", p.get("productId"),
