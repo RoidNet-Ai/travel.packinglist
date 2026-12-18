@@ -73,6 +73,27 @@ jobs:
         env:
           REVENUECAT_DEV_KEY: ${{ secrets.REVENUECAT_DEV_KEY }}
         run: python3 tools/store/rc_tool.py sdk-keys
+      - name: RevenueCat key check
+        id: rc
+        env:
+          RC_ANDROID_KEY: ${{ secrets.RC_ANDROID_KEY }}
+        run: |
+          set -eu
+          KEY_FILE="lib/upgrade/pro_store.dart"
+          if [ -n "${RC_ANDROID_KEY:-}" ]; then
+            case "$RC_ANDROID_KEY" in
+              goog_*) ;;
+              *) echo "::error title=Wrong RevenueCat key::RC_ANDROID_KEY is set but is not a Play public key (expected goog_...)."; exit 1 ;;
+            esac
+            echo "RevenueCat key: from the repo secret."
+            exit 0
+          fi
+          if grep -qE "_androidBuiltIn[[:space:]]*=[[:space:]]*'goog_" "$KEY_FILE"; then
+            echo "RevenueCat key: built into $KEY_FILE; this build carries it."
+            exit 0
+          fi
+          echo "::error title=No RevenueCat key::This app reads a RevenueCat key, RC_ANDROID_KEY is empty and no key is built into $KEY_FILE. A release built now would ship a paywall that cannot price anything."
+          exit 1
       - run: flutter build appbundle --release --dart-define=RC_ANDROID_KEY="${RC_ANDROID_KEY:-}" --dart-define=RC_IOS_KEY="${RC_IOS_KEY:-}"
       - name: Prove the bundle is signed with the release key
         run: |

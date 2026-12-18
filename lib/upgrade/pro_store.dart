@@ -5,15 +5,22 @@ import 'package:flutter/services.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The RevenueCat public SDK key is a build input, never source:
-///   --dart-define=RC_ANDROID_KEY=goog_xxx --dart-define=RC_IOS_KEY=appl_xxx
-///
-/// A build with no key for its own platform keeps billing off. Nothing is
-/// locked and no paywall opens in that build, so a key that was never set
-/// cannot leave a buyer looking at a price the app cannot charge.
+/// This app's own RevenueCat public keys are built in (project projc35d44ab,
+/// read 2026-12-18: the project holding exactly this app's seven products and
+/// both the default and welcome offerings). A public key is meant to ship
+/// inside the app; it can only read this project's offerings, never the
+/// account. A build can still override them with
+/// `--dart-define=RC_ANDROID_KEY=goog_xxx`, and an empty define falls back
+/// here instead of blanking the key, so a build from anywhere carries a
+/// working key.
 abstract final class BillingConfig {
-  static const String androidKey = String.fromEnvironment('RC_ANDROID_KEY');
-  static const String iosKey = String.fromEnvironment('RC_IOS_KEY');
+  static const String _androidDefine = String.fromEnvironment('RC_ANDROID_KEY');
+  static const String _iosDefine = String.fromEnvironment('RC_IOS_KEY');
+  static const String _androidBuiltIn = 'goog_CpYhyyJfpMvPpwIbsyMSmQxyZfJ';
+  static const String _iosBuiltIn = 'appl_bfalNtwrMnTyvFObFhKeVqHGksK';
+  static const String androidKey =
+      _androidDefine == '' ? _androidBuiltIn : _androidDefine;
+  static const String iosKey = _iosDefine == '' ? _iosBuiltIn : _iosDefine;
   static const String entitlement = 'pro';
 
   static String get apiKey {
