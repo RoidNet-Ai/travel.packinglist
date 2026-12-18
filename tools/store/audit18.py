@@ -188,10 +188,21 @@ def play_activate():
         tok = json.loads(r.read())["access_token"]
     H = {"Authorization": f"Bearer {tok}"}
     B = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.roidnet.travel.packinglist"
+    st, d = http("GET", f"{B}/oneTimeProducts", headers=H)
+    have = {x["productId"]: x for x in d.get("oneTimeProducts", [])}
     for pid in ("pro_lifetime", "pro_lifetime_discount"):
-        st, d = http("POST", f"{B}/oneTimeProducts/{pid}/purchaseOptions/buy:activate",
-                     {}, H)
-        print("OTP_ACTIVATE", pid, st, json.dumps(d)[:400] if st >= 400 else "ok")
+        prod = have.get(pid)
+        if not prod:
+            print("OTP_MISSING", pid); continue
+        for o in prod.get("purchaseOptions", []):
+            o["state"] = "ACTIVE"
+        for casing in ("onetimeproducts", "oneTimeProducts"):
+            st, d = http("PATCH",
+                f"{B}/{casing}/{pid}?updateMask=purchaseOptions&regionsVersion.version=2025/03",
+                prod, H)
+            print("OTP_ACTIVATE_PATCH", pid, casing, st,
+                  json.dumps(d)[:400] if st >= 400 else "ok")
+            if st < 400: break
     play()
 
 if __name__ == "__main__":
