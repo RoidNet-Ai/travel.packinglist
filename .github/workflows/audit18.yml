@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: all, rc, asc, play or fix-notes
+        description: all, rc, asc, play, fix-notes or play-activate
         required: true
         default: all
 permissions:

@@ -158,13 +158,41 @@ def play():
     st, d = http("GET", f"{B}/oneTimeProducts", headers=H)
     print("PLAY_OTPS", st)
     for p in d.get("oneTimeProducts", []):
-        opts = [(o.get("purchaseOptionId"), o.get("state")) for o in p.get("purchaseOptions", [])]
-        print(" otp", p.get("productId"), opts)
+        opts = [(o.get("purchaseOptionId"), o.get("state"),
+                 len(o.get("regionalPricingAndAvailabilityConfigs", [])))
+                for o in p.get("purchaseOptions", [])]
+        print(" otp", p.get("productId"), opts,
+              "listings", [l.get("languageCode") for l in p.get("listings", [])])
     st, d = http("GET", f"{B}/subscriptions", headers=H)
     print("PLAY_SUBS", st)
     for p in d.get("subscriptions", []):
         print(" sub", p.get("productId"),
               [(bp.get("basePlanId"), bp.get("state")) for bp in p.get("basePlans", [])])
+
+def play_activate():
+    # Activate only the two correct one-time products; never packing_pack_lifetime.
+    import urllib.parse
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding
+    sa = json.loads(os.environ.get("GOOGLE_PLAY_SERVICE_ACCOUNT_JSON") or os.environ["PLAY_SERVICE_ACCOUNT_JSON"])
+    now = int(time.time())
+    msg = b64u(json.dumps({"alg": "RS256", "typ": "JWT"}).encode()) + "." + b64u(json.dumps(
+        {"iss": sa["client_email"], "scope": "https://www.googleapis.com/auth/androidpublisher",
+         "aud": "https://oauth2.googleapis.com/token", "iat": now, "exp": now + 3600}).encode())
+    key = serialization.load_pem_private_key(sa["private_key"].encode(), None)
+    jwt = msg + "." + b64u(key.sign(msg.encode(), padding.PKCS1v15(), hashes.SHA256()))
+    req = urllib.request.Request("https://oauth2.googleapis.com/token",
+        data=urllib.parse.urlencode({"grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+                                     "assertion": jwt}).encode())
+    with urllib.request.urlopen(req, timeout=60) as r:
+        tok = json.loads(r.read())["access_token"]
+    H = {"Authorization": f"Bearer {tok}"}
+    B = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.roidnet.travel.packinglist"
+    for pid in ("pro_lifetime", "pro_lifetime_discount"):
+        st, d = http("POST", f"{B}/oneTimeProducts/{pid}/purchaseOptions/buy:activate",
+                     {}, H)
+        print("OTP_ACTIVATE", pid, st, json.dumps(d)[:400] if st >= 400 else "ok")
+    play()
 
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "all"
@@ -172,4 +200,5 @@ if __name__ == "__main__":
     if mode in ("all", "asc"): asc(fix=False)
     if mode == "fix-notes": asc(fix=True)
     if mode in ("all", "play"): play()
+    if mode == "play-activate": play_activate()
     print("RESULT done")
