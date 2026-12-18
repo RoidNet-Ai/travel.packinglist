@@ -155,6 +155,10 @@ def play():
         tok = json.loads(r.read())["access_token"]
     H = {"Authorization": f"Bearer {tok}"}
     B = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.roidnet.travel.packinglist"
+    st, conv = http("POST", f"{B}/pricing:convertRegionPrices",
+                    {"price": {"currencyCode": "USD", "units": "1", "nanos": 0}}, H)
+    rver = (conv.get("regionVersion") or {}).get("version") or "2025/03"
+    print("REGION_VERSION", st, rver)
     st, d = http("GET", f"{B}/oneTimeProducts", headers=H)
     print("PLAY_OTPS", st)
     for p in d.get("oneTimeProducts", []):
@@ -188,6 +192,10 @@ def play_activate():
         tok = json.loads(r.read())["access_token"]
     H = {"Authorization": f"Bearer {tok}"}
     B = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.roidnet.travel.packinglist"
+    st, conv = http("POST", f"{B}/pricing:convertRegionPrices",
+                    {"price": {"currencyCode": "USD", "units": "1", "nanos": 0}}, H)
+    rver = (conv.get("regionVersion") or {}).get("version") or "2025/03"
+    print("REGION_VERSION", st, rver)
     st, d = http("GET", f"{B}/oneTimeProducts", headers=H)
     have = {x["productId"]: x for x in d.get("oneTimeProducts", [])}
     for pid in ("pro_lifetime", "pro_lifetime_discount"):
@@ -198,7 +206,7 @@ def play_activate():
             o["state"] = "ACTIVE"
         for casing in ("onetimeproducts", "oneTimeProducts"):
             st, d = http("PATCH",
-                f"{B}/{casing}/{pid}?updateMask=purchaseOptions&regionsVersion.version=2025/03",
+                f"{B}/{casing}/{pid}?updateMask=purchaseOptions&regionsVersion.version={rver}",
                 prod, H)
             print("OTP_ACTIVATE_PATCH", pid, casing, st,
                   json.dumps(d)[:400] if st >= 400 else "ok")
