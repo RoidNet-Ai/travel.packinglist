@@ -204,7 +204,13 @@ def play_activate():
             print("OTP_MISSING", pid); continue
         for o in prod.get("purchaseOptions", []):
             o["state"] = "ACTIVE"
-        for casing in ("onetimeproducts", "oneTimeProducts"):
+        for path in (f"onetimeproducts/{pid}/purchaseoptions/buy:activate",
+                     f"oneTimeProducts/{pid}/purchaseOptions/buy:activate",
+                     f"onetimeproducts/{pid}/purchaseOptions/buy:activate"):
+            st, d = http("POST", f"{B}/{path}", {}, H)
+            print("OTP_ACTIVATE_POST", pid, path, st,
+                  json.dumps(d)[:300] if st >= 400 else "ok")
+        for casing in ("onetimeproducts",):
             st, d = http("PATCH",
                 f"{B}/{casing}/{pid}?updateMask=purchaseOptions&regionsVersion.version={rver}",
                 prod, H)
