@@ -204,12 +204,13 @@ def play_activate():
             print("OTP_MISSING", pid); continue
         for o in prod.get("purchaseOptions", []):
             o["state"] = "ACTIVE"
-        for path in (f"onetimeproducts/{pid}/purchaseoptions/buy:activate",
-                     f"oneTimeProducts/{pid}/purchaseOptions/buy:activate",
-                     f"onetimeproducts/{pid}/purchaseOptions/buy:activate"):
-            st, d = http("POST", f"{B}/{path}", {}, H)
-            print("OTP_ACTIVATE_POST", pid, path, st,
-                  json.dumps(d)[:300] if st >= 400 else "ok")
+        st, d = http("POST",
+            f"{B}/oneTimeProducts/{pid}/purchaseOptions:batchUpdateStates",
+            {"requests": [{"activatePurchaseOptionRequest": {
+                "packageName": "com.roidnet.travel.packinglist",
+                "productId": pid, "purchaseOptionId": "buy"}}]}, H)
+        print("OTP_ACTIVATE_BATCH", pid, st,
+              json.dumps(d)[:400] if st >= 400 else "ok")
         for casing in ("onetimeproducts",):
             st, d = http("PATCH",
                 f"{B}/{casing}/{pid}?updateMask=purchaseOptions&regionsVersion.version={rver}",
