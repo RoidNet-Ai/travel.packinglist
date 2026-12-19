@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
 
+import 'package:flutter/foundation.dart' show kReleaseMode;
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -39,7 +41,7 @@ Future<void> main() async {
   // Capture builds only: the store set is taken in the language of the listing
   // it goes into. This app keeps its own Arabic switch, so the capture build
   // sets the same preference the reader would set in the app.
-  if (const bool.fromEnvironment('CAPTURE_MODE')) {
+  if (const bool.fromEnvironment('CAPTURE_MODE') && !kReleaseMode) {
     const captureLocale = String.fromEnvironment(
       'CAPTURE_LOCALE',
       defaultValue: 'en',
