@@ -18,8 +18,9 @@ abstract final class BillingConfig {
   static const String _iosDefine = String.fromEnvironment('RC_IOS_KEY');
   static const String _androidBuiltIn = 'goog_CpYhyyJfpMvPpwIbsyMSmQxyZfJ';
   static const String _iosBuiltIn = 'appl_bfalNtwrMnTyvFObFhKeVqHGksK';
-  static const String androidKey =
-      _androidDefine == '' ? _androidBuiltIn : _androidDefine;
+  static const String androidKey = _androidDefine == ''
+      ? _androidBuiltIn
+      : _androidDefine;
   static const String iosKey = _iosDefine == '' ? _iosBuiltIn : _iosDefine;
   static const String entitlement = 'pro';
 
