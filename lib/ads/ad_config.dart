@@ -62,7 +62,6 @@ class AdConfig {
 
   static String get appId => isIos ? iosAppId : androidAppId;
 
-
   /// Proof builds (ADMOB_PROOF=true) serve Google's public test units so the
   /// Ads serve check can prove the ad path end to end: SDK ready, request made,
   /// creative drawn. A release build cannot take this path - both values are

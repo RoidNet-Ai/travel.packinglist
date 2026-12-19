@@ -27,8 +27,7 @@ abstract final class FullScreenAds {
   static bool get _blocked =>
       kIsWeb || !AdConfig.isConfigured || ProStore.instance.pro || _showing;
 
-  static AdRequest get _request =>
-      AdRequest(nonPersonalizedAds: true);
+  static AdRequest get _request => AdRequest(nonPersonalizedAds: true);
 
   static Future<bool> get _ready async {
     await AdsInit.whenReady();
