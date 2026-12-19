@@ -11,13 +11,13 @@ ORANGE = (245, 146, 44)
 
 CARDS = {
     "en": [
-        ("3 templates free", "City, beach and winter — no account"),
+        ("3 ready templates", "City, beach and winter — no account"),
         ("Unlock one more", "Watch an ad, or go Plus for all eight"),
         ("Works offline", "Your lists stay on your device"),
         ("English and Arabic", "Full right-to-left Arabic lists"),
     ],
     "ar": [
-        ("٣ قوالب مجانية", "مدينة وشاطئ وشتاء — بلا حساب"),
+        ("٣ قوالب جاهزة", "مدينة وشاطئ وشتاء — بلا حساب"),
         ("افتح قالبًا إضافيًا", "شاهد إعلانًا أو اشترك في بلس للثمانية"),
         ("يعمل بلا إنترنت", "قوائمك تبقى على جهازك"),
         ("العربية والإنجليزية", "قوائم عربية كاملة من اليمين لليسار"),
