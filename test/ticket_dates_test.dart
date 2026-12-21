@@ -73,6 +73,24 @@ void main() {
     await tester.tap(find.text('الذهاب').first);
     await tester.pumpAndSettle();
     expect(find.byType(DatePickerDialog), findsOneWidget);
+    // The picker itself must show Latin digits in Arabic (ar_DZ locale),
+    // never Arabic-Indic, same rule as every other screen.
+    final pickerTexts = tester
+        .widgetList<Text>(find.byType(Text))
+        .map((w) => w.data ?? w.textSpan?.toPlainText() ?? '')
+        .toList();
+    expect(
+      pickerTexts.where(
+        (t) => RegExp(r'[\u0660-\u0669\u06F0-\u06F9]').hasMatch(t),
+      ),
+      isEmpty,
+      reason: 'Arabic-Indic digits in date picker: $pickerTexts',
+    );
+    expect(
+      pickerTexts.any((t) => RegExp(r'[0-9]').hasMatch(t)),
+      isTrue,
+      reason: 'no Latin digit in date picker: $pickerTexts',
+    );
     await tester.tapAt(const Offset(8, 780));
     await tester.pumpAndSettle();
     expect(find.byType(DatePickerDialog), findsNothing);
