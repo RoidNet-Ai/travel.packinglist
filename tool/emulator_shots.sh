@@ -128,6 +128,18 @@ relaunch() {
   wait_node "$L_CASE" 180 || true
 }
 
+# Tick the first N items by their own boxes, not by remembered coordinates.
+tick_items() {
+  local n="${1:-4}" c x y
+  adb shell uiautomator dump /sdcard/tick.xml >/dev/null 2>&1
+  adb pull /sdcard/tick.xml /tmp/tick.xml >/dev/null 2>&1
+  for c in $(python3 tool/tick_items.py /tmp/tick.xml 2400 "$n"); do
+    x=${c%,*}; y=${c#*,}
+    adb shell input tap "$x" "$y" || true
+    sleep 1
+  done
+}
+
 # A frame is only taken once the screen it claims is on screen. A step whose
 # destination never appears skips its frame and says so, instead of failing the
 # run and losing the captures that did work.
@@ -150,14 +162,14 @@ shot 01-trip; dump_ui 01
 tap_text "$L_CASE" 300 1400 5
 wait_node "$L_CASE|Packed|مؤكَّد" 60
 shot 02-suitcase; dump_ui 02
-for y in 700 830 960 1090; do tap 90 "$y" 2; done
+tick_items 4
 shot 03-suitcase-ticked; dump_ui 03
 
 # 2. The day bag.
 relaunch
 tap_text "$L_DAYBAG" 300 1250 5
 shot_if 04-daybag "$L_DAYBAG"
-for y in 700 830 960; do tap 90 "$y" 2; done
+tick_items 3
 shot 05-daybag-ticked
 
 # 3. The shared bag.

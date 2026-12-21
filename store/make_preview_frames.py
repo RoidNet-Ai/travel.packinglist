@@ -72,20 +72,18 @@ COPY = {
         ("One bag each", "A separate bag", "for every traveller", "Each person packs their own."),
         ("Day bag", "The day bag", "in one place", "What you need by day, ready before you leave."),
         ("Share the list", "Share the list", "with your travel mates", "One edit shows up for everyone."),
-        ("Return list", "Don't forget anything", "on the way back", "A return list of its own, separate from the bag."),
-        ("Trip travellers", "Every traveller", "gets their own bag", "The count comes from the trip's travellers."),
-        ("Edit destination", "Change the destination", "in seconds", "The new name shows on the trip card."),
         ("Mark what you packed", "Tick what you packed", "one item at a time", "The progress bar follows."),
+        ("Day bag count", "Every bag", "keeps its own count", "The day bag here, the suitcase on its own list."),
+        ("Edit destination", "Change the destination", "in seconds", "The new name shows on the trip card."),
     ],
     "ar": [
         ("بطاقة الرحلة", "رحلتك كلها", "في بطاقة", "التواريخ والحقائب ونسبة التجهيز"),
         ("حقيبة لكل مسافر", "حقيبة منفصلة", "لكل مسافر", "كل واحد يجزّم ما يخصه وحده"),
         ("حقيبة اليوم", "حقيبة اليوم", "في مكان واحد", "ما تحتاجه نهارًا، جاهز قبل الخروج"),
         ("شارك القائمة", "شارك القائمة", "مع رفاق السفر", "تعديل واحد يظهر عند الجميع"),
-        ("قائمة العودة", "لا تنسَ شيئًا", "في العودة", "قائمة رجوع مستقلة عن الحقيبة"),
-        ("مسافرو الرحلة", "لكل مسافر", "قائمته وحقيبته", "العدد يُحسب من مسافري الرحلة"),
-        ("عدّل الوجهة", "غيّر الوجهة", "في ثوان", "الاسم الجديد يظهر في بطاقة الرحلة"),
         ("علّم ما حزمته", "علّم ما حزمته", "واحدة واحدة", "النسبة تتحدث مع كل علامة"),
+        ("حقيبة اليوم", "لكل حقيبة", "عدّها", "حقيبة اليوم هنا، وحقيبة السفر في قائمتها"),
+        ("عدّل الوجهة", "غيّر الوجهة", "في ثوان", "الاسم الجديد يظهر في بطاقة الرحلة"),
     ],
 }
 
@@ -93,14 +91,16 @@ COPY = {
 # that points at a screen the walk did not reach fails here instead of shipping
 # a frame with the wrong picture in it.
 PLAN = {
-    "en": [
-        "01-trip", "02-suitcase", "04-daybag", "06-shared",
-        "07-return", "08-traveller", "09-dialog", "03-suitcase-ticked",
-    ],
-    "ar": [
-        "01-trip", "02-suitcase", "04-daybag", "06-shared",
-        "07-return", "08-traveller", "09-dialog", "03-suitcase-ticked",
-    ],
+    # The screens the device walk reaches and confirms in both locales. The
+    # return list and the traveller list are not here: the card's "Open return
+    # list" opens nothing the walk can confirm, and the traveller chip opens a
+    # filter rather than a list. The two frames that used to claim those topics
+    # showed a date picker and the trip card itself, under headlines about a
+    # return list and about travellers, so they are gone rather than repeated.
+    "en": ["01-trip", "02-suitcase", "04-daybag", "06-shared",
+           "03-suitcase-ticked", "05-daybag-ticked", "10-dialog-typed"],
+    "ar": ["01-trip", "02-suitcase", "04-daybag", "06-shared",
+           "03-suitcase-ticked", "05-daybag-ticked", "10-dialog-typed"],
 }
 
 
@@ -179,11 +179,33 @@ def phone(img, shot_path, crop_top, crop_bottom):
     img.paste(shot, (150, 600), mask)
 
 
+MAX_INK = 896  # 1080 minus the 92px left ink and the 92px right margin
+
+
+def head_size(lang, lines, rtl):
+    """The largest size at which both lines clear the margins.
+
+    The type scale is the shipped one until a line is wider than the frame:
+    "with your travel mates" at 96px runs off the right edge, and a headline
+    cut by the frame is the defect the review flagged on the Arabic search
+    frame. Both lines take the same size so the pair keeps one type scale.
+    """
+    size = TYPE[lang]["head"]
+    while size > 60:
+        widths = [ink_bbox(l, ImageFont.truetype(FONTS[lang]["head"], size), lang, rtl).width
+                  for l in lines]
+        if max(widths) <= MAX_INK:
+            return size
+        size -= 2
+    return size
+
+
 def frame(lang, spec, shot_path, crop_top, crop_bottom):
     badge, l1, l2, sub = spec
     img = field()
-    f_head = ImageFont.truetype(FONTS[lang]["head"], TYPE[lang]["head"])
     rtl = lang == "ar"
+    size = head_size(lang, (l1, l2), rtl)
+    f_head = ImageFont.truetype(FONTS[lang]["head"], size)
     place(img, ink_bbox(l1, f_head, lang, rtl), 235, lang)
     amber = Image.new("RGBA", (1, 1))
     g2 = ink_bbox(l2, f_head, lang, rtl)
