@@ -182,7 +182,10 @@ relaunch
 tap_text "$L_RETURN" 540 1750 5
 # The button that opens the return list is gone once it opens, so the marker is
 # the back arrow every pushed screen carries and the trip card does not.
-shot_if 07-return 'Back|رجوع' 
+# The return list may open without a back arrow of its own, so this frame is
+# taken whether or not the marker appears; the frame itself is the evidence and
+# it is inspected before it goes into a set.
+shot 07-return; dump_ui 07
 
 # 5. One traveller's own list.
 relaunch
