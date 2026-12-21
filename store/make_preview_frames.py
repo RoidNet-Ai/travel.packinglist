@@ -81,39 +81,37 @@ COPY = {
         ("Trip card", "Your whole trip", "on one card", "Dates, bags and packing progress."),
         ("One bag each", "A separate bag", "for every traveller", "Each person packs their own."),
         ("Day bag", "The day bag", "in one place", "What you need by day, ready before you leave."),
-        ("Share the list", "Share the list", "with your travel mates", "One edit shows up for everyone."),
         ("Return list", "Don't forget anything", "on the way back", "A return list of its own, separate from the bag."),
-        ("Mark what you packed", "Tick what you packed", "one item at a time", "The progress bar follows."),
-        ("Day bag count", "Every bag", "keeps its own count", "The day bag here, the suitcase on its own list."),
-        ("Edit destination", "Change the destination", "in seconds", "The new name shows on the trip card."),
-        ("All your trips", "Every trip", "in one place", "Each trip keeps its own bags and ticks."),
+        ("Share the list", "Share the list", "with your travel mates", "One edit shows up for everyone."),
         ("Find an item", "Find any item", "in your list", "Search the bags by name."),
         ("Add anything", "Add your own", "in two taps", "Any item, any bag, any traveller."),
+        ("Trip pass", "Your packing pass", "at a glance", "Progress, dates and every bag on one page."),
+        ("Edit destination", "Change the destination", "in seconds", "The new name shows on the trip card."),
+        ("All your trips", "Every trip", "in one place", "Each trip keeps its own bags and ticks."),
     ],
     "ar": [
         ("بطاقة الرحلة", "رحلتك كلها", "في بطاقة", "التواريخ والحقائب ونسبة التجهيز"),
         ("حقيبة لكل مسافر", "حقيبة منفصلة", "لكل مسافر", "كل واحد يجزّم ما يخصه وحده"),
         ("حقيبة اليوم", "حقيبة اليوم", "في مكان واحد", "ما تحتاجه نهارًا، جاهز قبل الخروج"),
-        ("شارك القائمة", "شارك القائمة", "مع رفاق السفر", "تعديل واحد يظهر عند الجميع"),
         ("قائمة العودة", "لا تنسَ شيئًا", "في العودة", "قائمة رجوع مستقلة عن الحقيبة"),
-        ("علّم ما حزمته", "علّم ما حزمته", "واحدة واحدة", "النسبة تتحدث مع كل علامة"),
-        ("حقيبة اليوم", "لكل حقيبة", "عدّها", "حقيبة اليوم هنا، وحقيبة السفر في قائمتها"),
-        ("عدّل الوجهة", "غيّر الوجهة", "في ثوان", "الاسم الجديد يظهر في بطاقة الرحلة"),
-        ("كل رحلاتك", "كل رحلة", "في مكان واحد", "لكل رحلة حقائبها وعلاماتها"),
+        ("شارك القائمة", "شارك القائمة", "مع رفاق السفر", "تعديل واحد يظهر عند الجميع"),
         ("ابحث عن غرض", "اعثر على أي غرض", "في قائمتك", "ابحث في الحقائب بالاسم."),
         ("أضف ما تريد", "أضف غرضك", "بلمستين", "أي غرض، أي حقيبة، أي مسافر."),
+        ("تصريح الرحلة", "تجهيزك كله", "في صفحة", "النسبة والتواريخ وكل حقيبة أمامك"),
+        ("عدّل الوجهة", "غيّر الوجهة", "في ثوان", "الاسم الجديد يظهر في بطاقة الرحلة"),
+        ("كل رحلاتك", "كل رحلة", "في مكان واحد", "لكل رحلة حقائبها وعلاماتها"),
     ],
 }
 
 PLAN = {
-    # The screens the device walk reaches and confirms in both locales. Play
-    # takes eight of them, Apple ten.
-    "en": ["01-trip", "02-suitcase", "04-daybag", "06-shared", "07-return",
-           "03-suitcase-ticked", "05-daybag-ticked", "10-dialog-typed",
-           "14-search", "15-add-item"],
-    "ar": ["01-trip", "02-suitcase", "04-daybag", "06-shared", "07-return",
-           "03-suitcase-ticked", "05-daybag-ticked", "10-dialog-typed",
-           "14-search", "15-add-item"],
+    # Ten distinct screens the device walk reaches and confirms in both locales.
+    # Play takes the first eight, Apple all ten. No screen is used twice: the
+    # ticked variants of the suitcase and day-bag lists are the same screen with
+    # one checkbox changed, so they are not separate frames.
+    "en": ["01-trip", "02-suitcase", "04-daybag", "07-return", "06-shared",
+           "14-search", "15-add-item", "11-pass", "10-dialog-typed", "12-templates"],
+    "ar": ["01-trip", "02-suitcase", "04-daybag", "07-return", "06-shared",
+           "14-search", "15-add-item", "11-pass", "10-dialog-typed", "12-templates"],
 }
 
 
