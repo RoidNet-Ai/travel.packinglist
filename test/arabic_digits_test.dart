@@ -17,7 +17,7 @@ import 'package:travel_packinglist/packing.dart';
 void main() {
   final arabicLetter = RegExp(r'[\u0621-\u064A]');
   final latinDigit = RegExp(r'[\u0660-\u0669\u06F0-\u06F9]');
-  final converter = RegExp(r'[dD]igits\(|[nN]umber\(|pct\(|arabicDigits\(');
+  final converter = RegExp(r'[dD]igits\(|[nN]umber\(|pct\(|arabicDigits\(|tripDateLabel\(');
   String rendered(String literal) => literal
       .replaceAll(RegExp(r'«[^»]*»'), '')
       .replaceAll(RegExp(r'\$\{[^}]*\}'), '')
