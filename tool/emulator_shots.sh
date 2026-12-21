@@ -224,6 +224,8 @@ tap_text "Find an item|ابحث عن غرض" 760 200 4
 if [ "$LOC" = "ar" ]; then
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
   sleep 2
+  adb shell input tap 540 940 >/dev/null 2>&1 || true
+  sleep 1
   # The guard never fires in Arabic: the field's hint is not exposed as a node
   # on that screen, and shot_if's non-zero return ended the whole walk under
   # set -e (the run stopped after 13-settings twice). Assert on the screen's
@@ -235,6 +237,10 @@ else
   # The keyboard covers the results; BACK closes it without leaving the search.
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
   sleep 2
+  # A focused field draws a caret, and a store frame may not show one: tapping
+  # the trip title drops the focus without touching a control.
+  adb shell input tap 540 940 >/dev/null 2>&1 || true
+  sleep 1
   shot 14-search; dump_ui 14
 fi
 
