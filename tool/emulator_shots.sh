@@ -177,14 +177,14 @@ relaunch
 tap_text "$L_SHARED" 300 1500 5
 shot_if 06-shared "$L_SHARED"
 
-# 4. The return list.
+# 4. The return list: the Return tab of the same bag list. The card's own
+# "Open return list" button lands on the date control - the 2026-12-21 frame
+# proved it, a date picker under the return-list headline - so the screen is
+# reached the way a user reaches it, from the list's own tab.
 relaunch
-tap_text "$L_RETURN" 540 1750 5
-# The button that opens the return list is gone once it opens, so the marker is
-# the back arrow every pushed screen carries and the trip card does not.
-# The return list may open without a back arrow of its own, so this frame is
-# taken whether or not the marker appears; the frame itself is the evidence and
-# it is inspected before it goes into a set.
+tap_text "$L_CASE" 300 1400 5
+wait_node "$L_CASE" 45 || true
+tap_text "Return|العودة" 810 900 4
 shot 07-return; dump_ui 07
 
 # 5. One traveller's own list.
@@ -205,5 +205,10 @@ shot 11-pass; dump_ui 11
 # 7. A new trip, which is the template chooser.
 tap_text "$L_NEW" 700 2200 5
 shot 12-templates; dump_ui 12
+
+# 8. Settings, from the app's own tab.
+relaunch
+tap_text "$L_SETTINGS" 960 2300 4
+shot 13-settings; dump_ui 13
 
 ls -la "$out"
