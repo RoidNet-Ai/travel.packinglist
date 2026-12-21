@@ -128,6 +128,18 @@ relaunch() {
   wait_node "$L_CASE" 180 || true
 }
 
+# A frame is only taken once the screen it claims is on screen. A step whose
+# destination never appears skips its frame and says so, instead of failing the
+# run and losing the captures that did work.
+shot_if() {
+  local name="$1" pattern="$2"
+  if wait_node "$pattern" 45; then
+    shot "$name"; dump_ui "$name"
+  else
+    echo "::warning::$name skipped: '$pattern' never appeared"
+  fi
+}
+
 # The capture build opens on the seeded trip, so the walk starts at the pass
 # rather than at the template chooser: the chooser is a step this trip is past.
 wait_node "$L_CASE" 240
@@ -144,35 +156,32 @@ shot 03-suitcase-ticked; dump_ui 03
 # 2. The day bag.
 relaunch
 tap_text "$L_DAYBAG" 300 1250 5
-wait_node "$L_DAYBAG" 45 || { echo "::error::04-daybag: the day bag never opened"; exit 1; }
-shot 04-daybag; dump_ui 04
+shot_if 04-daybag "$L_DAYBAG"
 for y in 700 830 960; do tap 90 "$y" 2; done
 shot 05-daybag-ticked
 
 # 3. The shared bag.
 relaunch
 tap_text "$L_SHARED" 300 1500 5
-wait_node "$L_SHARED" 45 || { echo "::error::06-shared: the shared bag never opened"; exit 1; }
-shot 06-shared; dump_ui 06
+shot_if 06-shared "$L_SHARED"
 
 # 4. The return list.
 relaunch
 tap_text "$L_RETURN" 540 1750 5
-wait_node "$L_RETURN" 45 || { echo "::error::07-return: the return list never opened"; exit 1; }
-shot 07-return; dump_ui 07
+# The button that opens the return list is gone once it opens, so the marker is
+# the back arrow every pushed screen carries and the trip card does not.
+shot_if 07-return 'Back|رجوع' 
 
 # 5. One traveller's own list.
 relaunch
 tap_text "$L_TRAVELLER" 600 1100 5
-wait_node "$L_TRAVELLER" 45 || { echo "::error::08-traveller: the traveller list never opened"; exit 1; }
-shot 08-traveller; dump_ui 08
+shot_if 08-traveller 'Back|رجوع' 
 
 # 6. Changing the destination, typed on the device keyboard.
 relaunch
 tap_text "$L_EDITDEST" 300 560 4
-wait_node "$L_EDITDEST" 45 || { echo "::error::09-dialog: the destination dialog never opened"; exit 1; }
 dump_ui 08-dialog
-shot 09-dialog; adb shell input text "Istanbul" || true
+shot_if 09-dialog "$L_EDITDEST"; adb shell input text "Istanbul" || true
 sleep 2
 shot 10-dialog-typed
 tap_text "$L_SAVE" 800 1500 4
