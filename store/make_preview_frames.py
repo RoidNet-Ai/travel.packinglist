@@ -87,7 +87,8 @@ COPY = {
         ("Day bag count", "Every bag", "keeps its own count", "The day bag here, the suitcase on its own list."),
         ("Edit destination", "Change the destination", "in seconds", "The new name shows on the trip card."),
         ("All your trips", "Every trip", "in one place", "Each trip keeps its own bags and ticks."),
-        ("Settings", "One screen", "for every setting", "Language, reminders and the bags you keep."),
+        ("Find an item", "Find any item", "in your list", "Search the bags by name."),
+        ("Add anything", "Add your own", "in two taps", "Any item, any bag, any traveller."),
     ],
     "ar": [
         ("بطاقة الرحلة", "رحلتك كلها", "في بطاقة", "التواريخ والحقائب ونسبة التجهيز"),
@@ -99,7 +100,8 @@ COPY = {
         ("حقيبة اليوم", "لكل حقيبة", "عدّها", "حقيبة اليوم هنا، وحقيبة السفر في قائمتها"),
         ("عدّل الوجهة", "غيّر الوجهة", "في ثوان", "الاسم الجديد يظهر في بطاقة الرحلة"),
         ("كل رحلاتك", "كل رحلة", "في مكان واحد", "لكل رحلة حقائبها وعلاماتها"),
-        ("الإعدادات", "شاشة واحدة", "لكل إعداد", "اللغة والتذكير والحقائب المحفوظة"),
+        ("ابحث عن غرض", "اعثر على أي غرض", "في قائمتك", "ابحث في الحقائب بالاسم."),
+        ("أضف ما تريد", "أضف غرضك", "بلمستين", "أي غرض، أي حقيبة، أي مسافر."),
     ],
 }
 
@@ -108,10 +110,10 @@ PLAN = {
     # takes eight of them, Apple ten.
     "en": ["01-trip", "02-suitcase", "04-daybag", "06-shared", "07-return",
            "03-suitcase-ticked", "05-daybag-ticked", "10-dialog-typed",
-           "12-templates", "13-settings"],
+           "14-search", "15-add-item"],
     "ar": ["01-trip", "02-suitcase", "04-daybag", "06-shared", "07-return",
            "03-suitcase-ticked", "05-daybag-ticked", "10-dialog-typed",
-           "12-templates", "13-settings"],
+           "14-search", "15-add-item"],
 }
 
 
