@@ -195,6 +195,44 @@ String pctLabel(int n, {required bool ar}) =>
 /// Latin digits in every language (Muhammad, 2026-12-15).
 String arabicDigits(int n) => '$n';
 
+/// A trip date with Latin digits in both languages. The Material
+/// localizations medium-date formatter in Arabic renders Arabic-Indic
+/// digits (store frames ar-01/ar-06/ar-07, 2026-12-22), so dates are formatted
+/// here instead: Arabic month names, Latin day and year.
+String tripDateLabel(DateTime date, {required bool ar}) {
+  const monthsAr = [
+    'يناير',
+    'فبراير',
+    'مارس',
+    'أبريل',
+    'مايو',
+    'يونيو',
+    'يوليو',
+    'أغسطس',
+    'سبتمبر',
+    'أكتوبر',
+    'نوفمبر',
+    'ديسمبر',
+  ];
+  const monthsEn = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  return ar
+      ? '${date.day} ${monthsAr[date.month - 1]} ${date.year}'
+      : '${monthsEn[date.month - 1]} ${date.day}, ${date.year}';
+}
+
 class PackingApp extends StatefulWidget {
   const PackingApp({
     super.key,
@@ -964,7 +1002,7 @@ class _PackingHomeState extends State<PackingHome> {
 
   String dateLabel(DateTime? date) => date == null
       ? txt('Not set', 'غير محدد')
-      : MaterialLocalizations.of(context).formatMediumDate(date);
+      : tripDateLabel(date, ar: widget.ar);
 
   Future<void> editDate(bool returning) async {
     final now = DateUtils.dateOnly(DateTime.now());
@@ -974,6 +1012,9 @@ class _PackingHomeState extends State<PackingHome> {
     final initial = (returning ? model.arrival : model.depart) ?? now;
     final date = await showDatePicker(
       context: context,
+      // ar_DZ keeps Arabic month names with Latin numbering, so the
+      // picker itself never shows Arabic-Indic digits.
+      locale: widget.ar ? const Locale('ar', 'DZ') : const Locale('en'),
       initialDate: initial.isBefore(earliest) ? earliest : initial,
       firstDate: earliest,
       lastDate: DateTime(now.year + 10),
