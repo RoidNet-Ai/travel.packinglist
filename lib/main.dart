@@ -270,15 +270,15 @@ class _LatinDigitsMaterialLocalizationsAr extends MaterialLocalizationAr {
 
   @override
   String formatFullDate(DateTime date) =>
-      _weekdaysAr[date.weekday - 1] + '، ' + tripDateLabel(date, ar: true);
+      '${_weekdaysAr[date.weekday - 1]}، ${tripDateLabel(date, ar: true)}';
 
   @override
   String formatMonthYear(DateTime date) =>
-      arabicMonthNames[date.month - 1] + ' ${date.year}';
+      '${arabicMonthNames[date.month - 1]} ${date.year}';
 
   @override
   String formatShortMonthDay(DateTime date) =>
-      '${date.day} ' + arabicMonthNames[date.month - 1];
+      '${date.day} ${arabicMonthNames[date.month - 1]}';
 }
 
 class _LatinDigitsMaterialDelegate
