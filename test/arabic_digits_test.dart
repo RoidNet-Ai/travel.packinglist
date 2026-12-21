@@ -163,10 +163,6 @@ void main() {
     await prefs.clear();
     await prefs.setBool('arabic', true);
     final model = Packing(prefs);
-    // Dates set before the first frame: setting them mid-walk without a
-    // rebuild is how Arabic-Indic date digits slipped past this test.
-    model.depart = DateTime(2027, 1, 12);
-    model.arrival = DateTime(2027, 1, 15);
     await tester.pumpWidget(PackingApp(model: model));
     await tester.pumpAndSettle();
 
@@ -193,9 +189,18 @@ void main() {
     await tester.tap(find.text('جهّز قائمتي'));
     await tester.pumpAndSettle(const Duration(seconds: 1));
     checkScreen('pass');
-    expect(find.textContaining('12 يناير 2027'), findsWidgets);
     await tester.tap(find.text('افتح قائمة الذهاب'));
     await tester.pumpAndSettle();
     checkScreen('checklist');
+    // Dates on the pass, rendered: setting them mid-walk without a
+    // rebuild is how Arabic-Indic date digits slipped past this test.
+    model.depart = DateTime(2027, 1, 12);
+    model.arrival = DateTime(2027, 1, 15);
+    await model.save();
+    await tester.pumpWidget(PackingApp(model: model));
+    await tester.pumpAndSettle();
+    checkScreen('pass with dates');
+    expect(find.textContaining('12 يناير 2027'), findsWidgets);
+    expect(find.textContaining('15 يناير 2027'), findsWidgets);
   });
 }
