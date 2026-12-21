@@ -211,4 +211,20 @@ relaunch
 tap_text "$L_SETTINGS" 960 2300 4
 shot 13-settings; dump_ui 13
 
+# 9. The list's own search, and the add-item sheet: two more real screens, and
+# neither carries an offer inside it the way the settings list does.
+relaunch
+tap_text "$L_CASE" 300 1400 5
+wait_node "$L_CASE" 45 || true
+tap_text "Find an item|ابحث عن غرض" 760 200 4
+adb shell input text "day" || true
+sleep 2
+shot 14-search; dump_ui 14
+
+relaunch
+tap_text "$L_CASE" 300 1400 5
+wait_node "$L_CASE" 45 || true
+tap_text "Add item|إضافة غرض" 120 1980 4
+shot 15-add-item; dump_ui 15
+
 ls -la "$out"
