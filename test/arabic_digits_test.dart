@@ -90,9 +90,10 @@ void main() {
 
   test('no locale number formatter can reintroduce Arabic-Indic digits', () {
     // NumberFormat/DateFormat with an Arabic locale is exactly how Latin
-    // digits silently turn Arabic-Indic. This app formats counts itself
-    // (number()/arabicDigits) and dates through MaterialLocalizations,
-    // which the live walk below verifies. Ban the formatters outright.
+    // digits silently turn Arabic-Indic. MaterialLocalizations date
+    // formatters do the same (store frames ar-01/ar-06/ar-07 caught it
+    // 2026-12-22). This app formats counts and dates itself
+    // (number()/arabicDigits/tripDateLabel). Ban the formatters outright.
     for (final file
         in Directory('lib')
             .listSync(recursive: true)
@@ -109,6 +110,17 @@ void main() {
         isFalse,
         reason: 'DateFormat in ${file.path} can localise digits',
       );
+      for (final formatter in [
+        'formatMediumDate',
+        'formatShortDate',
+        'formatFullDate',
+      ]) {
+        expect(
+          src.contains(formatter),
+          isFalse,
+          reason: '$formatter in ${file.path} can localise digits',
+        );
+      }
     }
   });
 
@@ -130,6 +142,17 @@ void main() {
     }
   });
 
+  test('trip dates use Latin digits with Arabic month names', () {
+    expect(tripDateLabel(DateTime(2027, 1, 12), ar: true), '12 يناير 2027');
+    expect(tripDateLabel(DateTime(2027, 1, 12), ar: false), 'Jan 12, 2027');
+    for (var month = 1; month <= 12; month++) {
+      final label = tripDateLabel(DateTime(2027, month, 5), ar: true);
+      expect(latinDigit.hasMatch(label), isFalse, reason: label);
+      expect(label, startsWith('5 '), reason: label);
+      expect(label, endsWith(' 2027'), reason: label);
+    }
+  });
+
   testWidgets('no Arabic screen renders an Arabic-Indic digit', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -140,6 +163,10 @@ void main() {
     await prefs.clear();
     await prefs.setBool('arabic', true);
     final model = Packing(prefs);
+    // Dates set before the first frame: setting them mid-walk without a
+    // rebuild is how Arabic-Indic date digits slipped past this test.
+    model.depart = DateTime(2027, 1, 12);
+    model.arrival = DateTime(2027, 1, 15);
     await tester.pumpWidget(PackingApp(model: model));
     await tester.pumpAndSettle();
 
@@ -165,11 +192,8 @@ void main() {
     checkScreen('travellers');
     await tester.tap(find.text('جهّز قائمتي'));
     await tester.pumpAndSettle(const Duration(seconds: 1));
-    model.depart = DateTime(2027, 1, 12);
-    model.arrival = DateTime(2027, 1, 15);
-    await model.save();
-    await tester.pumpAndSettle();
     checkScreen('pass');
+    expect(find.textContaining('12 يناير 2027'), findsWidgets);
     await tester.tap(find.text('افتح قائمة الذهاب'));
     await tester.pumpAndSettle();
     checkScreen('checklist');
