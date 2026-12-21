@@ -87,7 +87,6 @@ COPY = {
         ("Add anything", "Add your own", "in two taps", "Any item, any bag, any traveller."),
         ("Trip pass", "Your packing pass", "at a glance", "Progress, dates and every bag on one page."),
         ("Edit destination", "Change the destination", "in seconds", "The new name shows on the trip card."),
-        ("All your trips", "Every trip", "in one place", "Each trip keeps its own bags and ticks."),
     ],
     "ar": [
         ("بطاقة الرحلة", "رحلتك كلها", "في بطاقة", "التواريخ والحقائب ونسبة التجهيز"),
@@ -99,19 +98,24 @@ COPY = {
         ("أضف ما تريد", "أضف غرضك", "بلمستين", "أي غرض، أي حقيبة، أي مسافر."),
         ("تصريح الرحلة", "تجهيزك كله", "في صفحة", "النسبة والتواريخ وكل حقيبة أمامك"),
         ("عدّل الوجهة", "غيّر الوجهة", "في ثوان", "الاسم الجديد يظهر في بطاقة الرحلة"),
-        ("كل رحلاتك", "كل رحلة", "في مكان واحد", "لكل رحلة حقائبها وعلاماتها"),
     ],
 }
 
 PLAN = {
-    # Ten distinct screens the device walk reaches and confirms in both locales.
-    # Play takes the first eight, Apple all ten. No screen is used twice: the
-    # ticked variants of the suitcase and day-bag lists are the same screen with
-    # one checkbox changed, so they are not separate frames.
+    # Nine distinct screens the device walk reaches and confirms in both
+    # locales. Play takes the first eight, Apple all nine. No screen is used
+    # twice: the ticked variants of the suitcase and day-bag lists are the same
+    # screen with one checkbox changed, so they are not separate frames.
+    #
+    # The tenth screen the count asks for is not here. The trips list is empty
+    # under its one trip, and the template chooser - what the Arabic walk opens
+    # for the same step - prints the free/locked split on every row ("قوالب
+    # مجانية: 3 من 8"), which is the offer wording a store image may not carry.
+    # Nine real screens with the reason stated beat ten with a padded one.
     "en": ["01-trip", "02-suitcase", "04-daybag", "07-return", "06-shared",
-           "14-search", "15-add-item", "11-pass", "10-dialog-typed", "12-templates"],
+           "14-search", "15-add-item", "11-pass", "10-dialog-typed"],
     "ar": ["01-trip", "02-suitcase", "04-daybag", "07-return", "06-shared",
-           "14-search", "15-add-item", "11-pass", "10-dialog-typed", "12-templates"],
+           "14-search", "15-add-item", "11-pass", "10-dialog-typed"],
 }
 
 
