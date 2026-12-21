@@ -117,15 +117,16 @@ else
   L_TRAVELLER='Traveller'
 fi
 
-# The app's own back arrow, not the system key: a keyevent on a pushed route
-# that has already popped closes the app, and the rest of the walk then
-# photographs the launcher.
-goback() {
-  local coords
-  coords=$(find_node '^Back$|رجوع')
-  if [ -n "$coords" ]; then echo "back at $coords"; adb shell input tap $coords || true
-  else echo "no back arrow, keyevent 4"; adb shell input keyevent 4 || true; fi
-  sleep "${1:-3}"
+# Back to the trip card by relaunching, never with BACK. At the root BACK closes
+# the app and everything after it photographs the launcher: that is how the
+# 2026-12-17 set got a home screen under the app's own headline, and how the
+# 2026-12-21 run died on 04-daybag. The capture build opens on the seeded trip,
+# so a relaunch lands on the same starting screen every time.
+relaunch() {
+  adb shell am force-stop "$pkg" >/dev/null 2>&1 || true
+  adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+  sleep 8
+  wait_node "$L_CASE" 180 || true
 }
 
 # The capture build opens on the seeded trip, so the walk starts at the pass
@@ -142,30 +143,35 @@ for y in 700 830 960 1090; do tap 90 "$y" 2; done
 shot 03-suitcase-ticked; dump_ui 03
 
 # 2. The day bag.
-goback 3
+relaunch
 tap_text "$L_DAYBAG" 300 1250 5
+wait_node "$L_DAYBAG" 45 || { echo "::error::04-daybag: the day bag never opened"; exit 1; }
 shot 04-daybag; dump_ui 04
 for y in 700 830 960; do tap 90 "$y" 2; done
 shot 05-daybag-ticked
 
 # 3. The shared bag.
-goback 3
+relaunch
 tap_text "$L_SHARED" 300 1500 5
+wait_node "$L_SHARED" 45 || { echo "::error::06-shared: the shared bag never opened"; exit 1; }
 shot 06-shared; dump_ui 06
 
 # 4. The return list.
-goback 3
+relaunch
 tap_text "$L_RETURN" 540 1750 5
+wait_node "$L_RETURN" 45 || { echo "::error::07-return: the return list never opened"; exit 1; }
 shot 07-return; dump_ui 07
 
 # 5. One traveller's own list.
-goback 3
+relaunch
 tap_text "$L_TRAVELLER" 600 1100 5
+wait_node "$L_TRAVELLER" 45 || { echo "::error::08-traveller: the traveller list never opened"; exit 1; }
 shot 08-traveller; dump_ui 08
 
 # 6. Changing the destination, typed on the device keyboard.
-goback 3
+relaunch
 tap_text "$L_EDITDEST" 300 560 4
+wait_node "$L_EDITDEST" 45 || { echo "::error::09-dialog: the destination dialog never opened"; exit 1; }
 dump_ui 08-dialog
 shot 09-dialog; adb shell input text "Istanbul" || true
 sleep 2
