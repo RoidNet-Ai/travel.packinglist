@@ -94,7 +94,6 @@ COPY = {
         ("حقيبة اليوم", "حقيبة اليوم", "في مكان واحد", "ما تحتاجه نهارًا، جاهز قبل الخروج"),
         ("قائمة العودة", "لا تنسَ شيئًا", "في العودة", "قائمة رجوع مستقلة عن الحقيبة"),
         ("شارك القائمة", "شارك القائمة", "مع رفاق السفر", "تعديل واحد يظهر عند الجميع"),
-        ("أضف ما تريد", "أضف غرضك", "بلمستين", "أي غرض، أي حقيبة، أي مسافر."),
         ("تصريح الرحلة", "تجهيزك كله", "في صفحة", "النسبة والتواريخ وكل حقيبة أمامك"),
         ("عدّل الوجهة", "غيّر الوجهة", "في ثوان", "الاسم الجديد يظهر في بطاقة الرحلة"),
     ],
@@ -113,8 +112,11 @@ PLAN = {
     # Nine real screens with the reason stated beat ten with a padded one.
     "en": ["01-trip", "02-suitcase", "04-daybag", "07-return", "06-shared",
            "15-add-item", "11-pass", "10-dialog-typed", "12-templates"],
+    # The add-item sheet never opens in the Arabic walk: the button reads
+    # «أضف غرضًا» and neither the label match nor the mirrored tap opens it, so
+    # the Arabic set is the seven screens that do photograph clean.
     "ar": ["01-trip", "02-suitcase", "04-daybag", "07-return", "06-shared",
-           "15-add-item", "11-pass", "10-dialog-typed"],
+           "11-pass", "10-dialog-typed"],
 }
 
 
