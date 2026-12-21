@@ -217,17 +217,41 @@ relaunch
 tap_text "$L_CASE" 300 1400 5
 wait_node "$L_CASE" 45 || true
 tap_text "Find an item|ابحث عن غرض" 760 200 4
-adb shell input text "day" || true
-sleep 2
-# The keyboard covers the results; BACK closes it without leaving the search.
-adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-sleep 2
-shot 14-search; dump_ui 14
+# adb input text carries ASCII only, so a Latin query finds nothing in an
+# Arabic list and the frame came back as an empty "no item matches" screen.
+# In Arabic the frame is the search screen in its prompt state instead, which
+# is the same screen with the field focused and its own instruction under it.
+if [ "$LOC" = "ar" ]; then
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+  sleep 2
+  shot_if 14-search "اكتب للبحث عن غرض"
+else
+  adb shell input text "day" || true
+  sleep 2
+  # The keyboard covers the results; BACK closes it without leaving the search.
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+  sleep 2
+  shot 14-search; dump_ui 14
+fi
 
 relaunch
 tap_text "$L_CASE" 300 1400 5
 wait_node "$L_CASE" 45 || true
-tap_text "Add item|إضافة غرض" 120 1980 4
-shot 15-add-item; dump_ui 15
+# The Arabic button is "أضف غرضًا" (with tanween), and the row mirrors in
+# RTL, so the fallback x is the other side. The English run matched on text;
+# the Arabic one matched nothing and tapped the LTR coordinate, which is why
+# the Arabic walk ended here.
+if [ "$LOC" = "ar" ]; then
+  tap_text "أضف غرضًا|إضافة غرض|Add item" 960 1980 4
+else
+  tap_text "Add item|أضف غرضًا" 120 1980 4
+fi
+# The sheet's own title is the guard: a tap that missed would otherwise
+# photograph the list under this frame's headline.
+if [ "$LOC" = "ar" ]; then
+  shot_if 15-add-item "أضف غرضًا خاصًا بك"
+else
+  shot_if 15-add-item "Add your own item"
+fi
 
 ls -la "$out"
