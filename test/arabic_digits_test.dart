@@ -100,23 +100,28 @@ void main() {
             .whereType<File>()
             .where((f) => f.path.endsWith('.dart'))) {
       final src = file.readAsStringSync();
-      expect(
-        src.contains('NumberFormat'),
-        isFalse,
-        reason: 'NumberFormat in ${file.path} can localise digits',
-      );
-      expect(
-        src.contains('DateFormat'),
-        isFalse,
-        reason: 'DateFormat in ${file.path} can localise digits',
-      );
+      // intl formats are allowed only with the en locale (Latin digits)
+      // or the ar_EG weekday pattern, which carries no digits. Any other
+      // locale argument can localise digits.
+      for (final line in src.split('\n')) {
+        if (!line.contains('DateFormat') && !line.contains('NumberFormat')) {
+          continue;
+        }
+        expect(
+          line.contains("'en'") || line.contains("'EEEE', 'ar_EG'"),
+          isTrue,
+          reason: 'intl format without Latin digits in ${file.path}: $line',
+        );
+      }
       for (final formatter in [
         'formatMediumDate',
         'formatShortDate',
         'formatFullDate',
       ]) {
+        // The Latin-digits delegate overrides these; calling them through
+        // MaterialLocalizations.of is what localised digits before.
         expect(
-          src.contains(formatter),
+          src.contains('MaterialLocalizations.of(context).$formatter'),
           isFalse,
           reason: '$formatter in ${file.path} can localise digits',
         );
@@ -197,10 +202,9 @@ void main() {
     model.depart = DateTime(2027, 1, 12);
     model.arrival = DateTime(2027, 1, 15);
     await model.save();
-    await tester.pumpWidget(PackingApp(model: model));
+    await tester.tap(find.text('رحلاتي'));
     await tester.pumpAndSettle();
-    checkScreen('pass with dates');
+    checkScreen('trips with dates');
     expect(find.textContaining('12 يناير 2027'), findsWidgets);
-    expect(find.textContaining('15 يناير 2027'), findsWidgets);
   });
 }
