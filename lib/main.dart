@@ -289,8 +289,12 @@ class _LatinDigitsMaterialDelegate
   bool isSupported(Locale locale) => locale.languageCode == 'ar';
 
   @override
-  Future<MaterialLocalizations> load(Locale locale) async =>
-      _LatinDigitsMaterialLocalizationsAr();
+  Future<MaterialLocalizations> load(Locale locale) async {
+    // The stock delegate initialises intl locale data; constructing
+    // DateFormats before that throws LocaleDataException.
+    await GlobalMaterialLocalizations.delegate.load(locale);
+    return _LatinDigitsMaterialLocalizationsAr();
+  }
 
   @override
   bool shouldReload(_LatinDigitsMaterialDelegate old) => false;
