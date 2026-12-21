@@ -224,7 +224,11 @@ tap_text "Find an item|ابحث عن غرض" 760 200 4
 if [ "$LOC" = "ar" ]; then
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
   sleep 2
-  shot_if 14-search "اكتب للبحث عن غرض"
+  # The guard never fires in Arabic: the field's hint is not exposed as a node
+  # on that screen, and shot_if's non-zero return ended the whole walk under
+  # set -e (the run stopped after 13-settings twice). Assert on the screen's
+  # own title instead, and never let a miss end the run.
+  shot_if 14-search "قائمتي" || true
 else
   adb shell input text "day" || true
   sleep 2
@@ -249,9 +253,9 @@ fi
 # The sheet's own title is the guard: a tap that missed would otherwise
 # photograph the list under this frame's headline.
 if [ "$LOC" = "ar" ]; then
-  shot_if 15-add-item "أضف غرضًا خاصًا بك"
+  shot_if 15-add-item "أضف غرضًا خاصًا بك" || true
 else
-  shot_if 15-add-item "Add your own item"
+  shot_if 15-add-item "Add your own item" || true
 fi
 
 ls -la "$out"
