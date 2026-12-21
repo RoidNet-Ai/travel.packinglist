@@ -73,7 +73,7 @@ void main() {
     await tester.tap(find.text('الذهاب').first);
     await tester.pumpAndSettle();
     expect(find.byType(DatePickerDialog), findsOneWidget);
-    // The picker itself must show Latin digits in Arabic (ar_DZ locale),
+    // The picker itself must show Latin digits in Arabic (ar_MA locale),
     // never Arabic-Indic, same rule as every other screen.
     final pickerTexts = tester
         .widgetList<Text>(find.byType(Text))
