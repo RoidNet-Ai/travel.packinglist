@@ -12,13 +12,22 @@ mkdir -p "$out"
 # frames and the run still went green: on 2026-12-17 the en run uploaded three
 # real screens and nine launcher shots. A bad capture now fails the run.
 shot() {
-  local name="$1" focus
+  local name="$1" focus ok=0
+  # Focus is read first and retried: the dump runs a beat after a tap, and a
+  # single read can land mid-transition and name the launcher while the app is
+  # the window on screen. The run on 2026-12-21 failed its first frame that way
+  # with a perfectly good app screen already captured. Four reads over three
+  # seconds settle it, and a frame is still only taken once the app is front.
+  for _ in 1 2 3 4; do
+    focus=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)
+    if [ -z "$focus" ] || echo "$focus" | grep -q "$pkg"; then ok=1; break; fi
+    sleep 1
+  done
+  if [ "$ok" -ne 1 ]; then
+    echo "::error::$name: the app is not the focused window: $focus"; exit 1
+  fi
   if ! adb exec-out screencap -p > "$out/$name.png"; then
     echo "::error::screencap failed for $name"; exit 1
-  fi
-  focus=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)
-  if [ -n "$focus" ] && ! echo "$focus" | grep -q "$pkg"; then
-    echo "::error::$name captured with the app not in front: $focus"; exit 1
   fi
   echo "captured $name"
 }
