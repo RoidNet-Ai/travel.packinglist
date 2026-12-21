@@ -219,6 +219,9 @@ wait_node "$L_CASE" 45 || true
 tap_text "Find an item|ابحث عن غرض" 760 200 4
 adb shell input text "day" || true
 sleep 2
+# The keyboard covers the results; BACK closes it without leaving the search.
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+sleep 2
 shot 14-search; dump_ui 14
 
 relaunch
