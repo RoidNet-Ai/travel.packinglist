@@ -215,7 +215,13 @@ def frame(lang, spec, shot_path, crop_top, crop_bottom):
         img.paste(tinted, (92, 369), alpha)
     else:
         img.paste(tinted, (983 - g2.width, 369), alpha)
-    f_sub = ImageFont.truetype(FONTS[lang]["sub"], TYPE[lang]["sub"])
+    sub_size = TYPE[lang]["sub"]
+    while sub_size > 26:
+        f_try = ImageFont.truetype(FONTS[lang]["sub"], sub_size)
+        if ink_bbox(sub, f_try, lang, rtl).width <= MAX_INK:
+            break
+        sub_size -= 1
+    f_sub = ImageFont.truetype(FONTS[lang]["sub"], sub_size)
     place(img, ink_bbox(sub, f_sub, lang, rtl), 497, lang)
     pill(img, badge, lang, FONTS[lang]["pill"], TYPE[lang]["pill"])
     phone(img, shot_path, crop_top, crop_bottom)
