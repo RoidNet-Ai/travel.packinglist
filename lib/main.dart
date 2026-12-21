@@ -1012,9 +1012,9 @@ class _PackingHomeState extends State<PackingHome> {
     final initial = (returning ? model.arrival : model.depart) ?? now;
     final date = await showDatePicker(
       context: context,
-      // ar_DZ keeps Arabic month names with Latin numbering, so the
+      // ar_MA keeps Arabic month names with Latin numbering, so the
       // picker itself never shows Arabic-Indic digits.
-      locale: widget.ar ? const Locale('ar', 'DZ') : const Locale('en'),
+      locale: widget.ar ? const Locale('ar', 'MA') : const Locale('en'),
       initialDate: initial.isBefore(earliest) ? earliest : initial,
       firstDate: earliest,
       lastDate: DateTime(now.year + 10),
@@ -1290,6 +1290,11 @@ class _PackingHomeState extends State<PackingHome> {
                           widget.ar
                               ? '${dateLabel(t.depart)}، ${packedLabel(t.checked, t.total)}'
                               : '${dateLabel(t.depart)} · ${packedLabel(t.checked, t.total)}',
+                          // Starts with a Latin digit in Arabic too, so the
+                          // direction is stated, not resolved by bidi.
+                          textDirection: widget.ar
+                              ? TextDirection.rtl
+                              : TextDirection.ltr,
                         ),
                         const SizedBox(height: 6),
                         // How far this trip has got, as a bar. The line above says
@@ -2711,6 +2716,7 @@ class _DateRow extends StatelessWidget {
                   ),
                   Text(
                     value,
+                    textDirection: Directionality.of(context),
                     style: theme.textTheme.titleMedium?.copyWith(
                       color: dark ? Colors.white : theme.colorScheme.onSurface,
                       fontWeight: FontWeight.w600,
