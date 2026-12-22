@@ -84,7 +84,7 @@ COPY = {
         ("Return list", "Don't forget anything", "on the way back", "A return list of its own, separate from the bag."),
         ("Share the list", "Share the list", "with your travel mates", "One edit shows up for everyone."),
         ("Add anything", "Add your own", "in two taps", "Any item, any bag, any traveller."),
-        ("Trip pass", "Your packing pass", "at a glance", "Progress, dates and every bag on one page."),
+        ("Find it fast", "Find any item", "in seconds", "One search across every bag."),
         ("Edit destination", "Change the destination", "in seconds", "The new name shows on the trip card."),
         ("All your trips", "Every trip", "in one place", "Each trip keeps its own bags and ticks."),
         ("Next-trip notes", "Never pack the same", "thing twice", "What you missed last trip waits in the next list."),
@@ -106,13 +106,16 @@ PLAN = {
     # of the suitcase and day-bag lists are the same screen with one checkbox
     # changed, so they are not separate frames.
     #
+    # The trip pass appears once. A second capture of it at a different packing
+    # percentage is the same screen, so the search screen takes that place.
+    #
     # The tenth is the next-trip notes dialog, a screen of its own rather than a
     # second state of one already in the set. The trips list stays out because
     # it is empty under its one trip, and the settings list stays out because it
     # carries the upgrade row, which is offer wording a store image may not
     # show.
     "en": ["01-trip", "02-suitcase", "04-daybag", "07-return", "06-shared",
-           "15-add-item", "11-pass", "10-dialog-typed", "12-templates",
+           "15-add-item", "14-search", "10-dialog-typed", "12-templates",
            "16-notes"],
     # The add-item sheet never opens in the Arabic walk: the button reads
     # «أضف غرضًا» and neither the label match nor the mirrored tap opens it, so
