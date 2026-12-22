@@ -250,7 +250,10 @@ def main():
     ap.add_argument("--size", default="play", choices=sorted(SIZES))
     ap.add_argument("--count", type=int, default=0, help="frames to write (0 = the whole plan)")
     ap.add_argument("--crop-top", type=int, default=96, help="status bar pixels to drop")
-    ap.add_argument("--crop-bottom", type=int, default=96, help="navigation bar pixels to drop")
+    # The bottom crop takes the system gesture bar and nothing else: the app's
+    # own navigation labels sit just above it, and a crop that reached them
+    # sliced every label on every frame that shows the bar.
+    ap.add_argument("--crop-bottom", type=int, default=48, help="system navigation pixels to drop")
     ap.add_argument("--only", type=int, nargs="*", help="frame numbers to render")
     args = ap.parse_args()
 
