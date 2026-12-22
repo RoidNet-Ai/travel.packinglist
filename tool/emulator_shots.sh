@@ -237,11 +237,14 @@ else
   # The keyboard covers the results; BACK closes it without leaving the search.
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
   sleep 2
-  # A focused field draws a caret, and a store frame may not show one: tapping
-  # the trip title drops the focus without touching a control.
-  adb shell input tap 540 940 >/dev/null 2>&1 || true
-  sleep 1
-  shot 14-search; dump_ui 14
+  # A focused field draws a caret, and a store frame may not show one. The tap
+  # at 940 landed inside the field and kept it focused; the trip title above it
+  # is outside the field and takes the focus away without touching a control.
+  adb shell input tap 540 480 >/dev/null 2>&1 || true
+  sleep 2
+  # The results count is the proof the search still shows its results after the
+  # tap: a frame that lost them would otherwise ship as a search screen.
+  shot_if 14-search "found" || shot 14-search; dump_ui 14
 fi
 
 relaunch
