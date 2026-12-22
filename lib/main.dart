@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'arabic_count.dart';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:intl/intl.dart' as intl;
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -195,6 +196,110 @@ String pctLabel(int n, {required bool ar}) =>
 /// Latin digits in every language (Muhammad, 2026-12-15).
 String arabicDigits(int n) => '$n';
 
+/// A trip date with Latin digits in both languages. The Material
+/// localizations medium-date formatter in Arabic renders Arabic-Indic
+/// digits (store frames ar-01/ar-06/ar-07, 2026-12-22), so dates are formatted
+/// here instead: Arabic month names, Latin day and year.
+const arabicMonthNames = [
+  'يناير',
+  'فبراير',
+  'مارس',
+  'أبريل',
+  'مايو',
+  'يونيو',
+  'يوليو',
+  'أغسطس',
+  'سبتمبر',
+  'أكتوبر',
+  'نوفمبر',
+  'ديسمبر',
+];
+
+const englishMonthNames = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+String tripDateLabel(DateTime date, {required bool ar}) => ar
+    ? '${date.day} ${arabicMonthNames[date.month - 1]} ${date.year}'
+    : '${englishMonthNames[date.month - 1]} ${date.day}, ${date.year}';
+
+/// Arabic material strings with Latin digits. The stock Arabic
+/// localizations format dates and numbers with Arabic-Indic digits, and
+/// every ar locale canonicalises to that, so the date picker header
+/// showed them even with an ar_MA locale (2026-12-22). This subclass
+/// keeps the Arabic strings and weekday letters, and formats every
+/// number-bearing string with Latin digits.
+class _LatinDigitsMaterialLocalizationsAr extends MaterialLocalizationAr {
+  _LatinDigitsMaterialLocalizationsAr()
+    : super(
+        fullYearFormat: intl.DateFormat('y', 'en'),
+        compactDateFormat: intl.DateFormat('d/M/y', 'en'),
+        shortDateFormat: intl.DateFormat('d/M/y', 'en'),
+        mediumDateFormat: intl.DateFormat('d MMM y', 'en'),
+        // Weekday letters and first day of week stay Arabic.
+        longDateFormat: intl.DateFormat('EEEE', 'ar_EG'),
+        yearMonthFormat: intl.DateFormat('MMMM y', 'en'),
+        shortMonthDayFormat: intl.DateFormat('d MMM', 'en'),
+        decimalFormat: intl.NumberFormat.decimalPattern('en'),
+        twoDigitZeroPaddedFormat: intl.NumberFormat('00', 'en'),
+      );
+
+  static const _weekdaysAr = [
+    'الاثنين',
+    'الثلاثاء',
+    'الأربعاء',
+    'الخميس',
+    'الجمعة',
+    'السبت',
+    'الأحد',
+  ];
+
+  @override
+  String formatMediumDate(DateTime date) => tripDateLabel(date, ar: true);
+
+  @override
+  String formatFullDate(DateTime date) =>
+      '${_weekdaysAr[date.weekday - 1]}، ${tripDateLabel(date, ar: true)}';
+
+  @override
+  String formatMonthYear(DateTime date) =>
+      '${arabicMonthNames[date.month - 1]} ${date.year}';
+
+  @override
+  String formatShortMonthDay(DateTime date) =>
+      '${date.day} ${arabicMonthNames[date.month - 1]}';
+}
+
+class _LatinDigitsMaterialDelegate
+    extends LocalizationsDelegate<MaterialLocalizations> {
+  const _LatinDigitsMaterialDelegate();
+
+  @override
+  bool isSupported(Locale locale) => locale.languageCode == 'ar';
+
+  @override
+  Future<MaterialLocalizations> load(Locale locale) async {
+    // The stock delegate initialises intl locale data; constructing
+    // DateFormats before that throws LocaleDataException.
+    await GlobalMaterialLocalizations.delegate.load(locale);
+    return _LatinDigitsMaterialLocalizationsAr();
+  }
+
+  @override
+  bool shouldReload(_LatinDigitsMaterialDelegate old) => false;
+}
+
 class PackingApp extends StatefulWidget {
   const PackingApp({
     super.key,
@@ -219,7 +324,10 @@ class _PackingAppState extends State<PackingApp> {
     debugShowCheckedModeBanner: false,
     locale: Locale(ar ? 'ar' : 'en'),
     supportedLocales: const [Locale('en'), Locale('ar')],
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    localizationsDelegates: const [
+      _LatinDigitsMaterialDelegate(),
+      ...GlobalMaterialLocalizations.delegates,
+    ],
     theme: packingTheme(ar: ar),
     darkTheme: packingTheme(ar: ar, dark: true),
     home: PackingHome(
@@ -964,7 +1072,7 @@ class _PackingHomeState extends State<PackingHome> {
 
   String dateLabel(DateTime? date) => date == null
       ? txt('Not set', 'غير محدد')
-      : MaterialLocalizations.of(context).formatMediumDate(date);
+      : tripDateLabel(date, ar: widget.ar);
 
   Future<void> editDate(bool returning) async {
     final now = DateUtils.dateOnly(DateTime.now());
@@ -1249,6 +1357,11 @@ class _PackingHomeState extends State<PackingHome> {
                           widget.ar
                               ? '${dateLabel(t.depart)}، ${packedLabel(t.checked, t.total)}'
                               : '${dateLabel(t.depart)} · ${packedLabel(t.checked, t.total)}',
+                          // Starts with a Latin digit in Arabic too, so the
+                          // direction is stated, not resolved by bidi.
+                          textDirection: widget.ar
+                              ? TextDirection.rtl
+                              : TextDirection.ltr,
                         ),
                         const SizedBox(height: 6),
                         // How far this trip has got, as a bar. The line above says
@@ -2670,6 +2783,7 @@ class _DateRow extends StatelessWidget {
                   ),
                   Text(
                     value,
+                    textDirection: Directionality.of(context),
                     style: theme.textTheme.titleMedium?.copyWith(
                       color: dark ? Colors.white : theme.colorScheme.onSurface,
                       fontWeight: FontWeight.w600,

@@ -17,7 +17,9 @@ import 'package:travel_packinglist/packing.dart';
 void main() {
   final arabicLetter = RegExp(r'[\u0621-\u064A]');
   final latinDigit = RegExp(r'[\u0660-\u0669\u06F0-\u06F9]');
-  final converter = RegExp(r'[dD]igits\(|[nN]umber\(|pct\(|arabicDigits\(');
+  final converter = RegExp(
+    r'[dD]igits\(|[nN]umber\(|pct\(|arabicDigits\(|tripDateLabel\(',
+  );
   String rendered(String literal) => literal
       .replaceAll(RegExp(r'«[^»]*»'), '')
       .replaceAll(RegExp(r'\$\{[^}]*\}'), '')
@@ -90,25 +92,43 @@ void main() {
 
   test('no locale number formatter can reintroduce Arabic-Indic digits', () {
     // NumberFormat/DateFormat with an Arabic locale is exactly how Latin
-    // digits silently turn Arabic-Indic. This app formats counts itself
-    // (number()/arabicDigits) and dates through MaterialLocalizations,
-    // which the live walk below verifies. Ban the formatters outright.
+    // digits silently turn Arabic-Indic. MaterialLocalizations date
+    // formatters do the same (store frames ar-01/ar-06/ar-07 caught it
+    // 2026-12-22). This app formats counts and dates itself
+    // (number()/arabicDigits/tripDateLabel). Ban the formatters outright.
     for (final file
         in Directory('lib')
             .listSync(recursive: true)
             .whereType<File>()
             .where((f) => f.path.endsWith('.dart'))) {
       final src = file.readAsStringSync();
-      expect(
-        src.contains('NumberFormat'),
-        isFalse,
-        reason: 'NumberFormat in ${file.path} can localise digits',
-      );
-      expect(
-        src.contains('DateFormat'),
-        isFalse,
-        reason: 'DateFormat in ${file.path} can localise digits',
-      );
+      // intl formats are allowed only with the en locale (Latin digits)
+      // or the ar_EG weekday pattern, which carries no digits. Any other
+      // locale argument can localise digits.
+      for (final line in src.split('\n')) {
+        if (line.trimLeft().startsWith('//')) continue;
+        if (!line.contains('DateFormat') && !line.contains('NumberFormat')) {
+          continue;
+        }
+        expect(
+          line.contains("'en'") || line.contains("'EEEE', 'ar_EG'"),
+          isTrue,
+          reason: 'intl format without Latin digits in ${file.path}: $line',
+        );
+      }
+      for (final formatter in [
+        'formatMediumDate',
+        'formatShortDate',
+        'formatFullDate',
+      ]) {
+        // The Latin-digits delegate overrides these; calling them through
+        // MaterialLocalizations.of is what localised digits before.
+        expect(
+          src.contains('MaterialLocalizations.of(context).$formatter'),
+          isFalse,
+          reason: '$formatter in ${file.path} can localise digits',
+        );
+      }
     }
   });
 
@@ -127,6 +147,17 @@ void main() {
           reason: 'Arabic-Indic digit in ${file.path}',
         );
       }
+    }
+  });
+
+  test('trip dates use Latin digits with Arabic month names', () {
+    expect(tripDateLabel(DateTime(2027, 1, 12), ar: true), '12 يناير 2027');
+    expect(tripDateLabel(DateTime(2027, 1, 12), ar: false), 'Jan 12, 2027');
+    for (var month = 1; month <= 12; month++) {
+      final label = tripDateLabel(DateTime(2027, month, 5), ar: true);
+      expect(latinDigit.hasMatch(label), isFalse, reason: label);
+      expect(label, startsWith('5 '), reason: label);
+      expect(label, endsWith(' 2027'), reason: label);
     }
   });
 
@@ -165,13 +196,18 @@ void main() {
     checkScreen('travellers');
     await tester.tap(find.text('جهّز قائمتي'));
     await tester.pumpAndSettle(const Duration(seconds: 1));
-    model.depart = DateTime(2027, 1, 12);
-    model.arrival = DateTime(2027, 1, 15);
-    await model.save();
-    await tester.pumpAndSettle();
     checkScreen('pass');
     await tester.tap(find.text('افتح قائمة الذهاب'));
     await tester.pumpAndSettle();
     checkScreen('checklist');
+    // Dates on the pass, rendered: setting them mid-walk without a
+    // rebuild is how Arabic-Indic date digits slipped past this test.
+    model.depart = DateTime(2027, 1, 12);
+    model.arrival = DateTime(2027, 1, 15);
+    await model.save();
+    await tester.tap(find.text('رحلاتي'));
+    await tester.pumpAndSettle();
+    checkScreen('trips with dates');
+    expect(find.textContaining('12 يناير 2027'), findsWidgets);
   });
 }
