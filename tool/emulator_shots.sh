@@ -264,4 +264,18 @@ else
   shot_if 15-add-item "Add your own item" || true
 fi
 
+# 10. The next-trip notes dialog: what you missed last time, kept for the next
+# list. A real screen of the app, and the tenth different one the Apple count
+# asks for - not a second state of a screen already in the set.
+relaunch
+tap_text "$L_CASE" 300 1400 5
+wait_node "$L_CASE" 45 || true
+# The footer sits under the list, so the list is scrolled to its end first.
+adb shell input swipe 540 1800 540 700 300; sleep 2
+adb shell input swipe 540 1800 540 700 300; sleep 2
+if tap_text "Next-trip notes|ملاحظات للرحلة المقبلة" 500 2200 4; then
+  sleep 3
+  shot_if 16-notes "Next-trip notes|ملاحظات للرحلة المقبلة" || true
+fi
+
 ls -la "$out"
