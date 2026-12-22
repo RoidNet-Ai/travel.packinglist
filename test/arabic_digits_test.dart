@@ -106,6 +106,7 @@ void main() {
       // or the ar_EG weekday pattern, which carries no digits. Any other
       // locale argument can localise digits.
       for (final line in src.split('\n')) {
+        if (line.trimLeft().startsWith('//')) continue;
         if (!line.contains('DateFormat') && !line.contains('NumberFormat')) {
           continue;
         }
