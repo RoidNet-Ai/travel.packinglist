@@ -10,6 +10,9 @@ import 'package:travel_packinglist/main.dart';
 import 'package:travel_packinglist/packing.dart';
 import 'package:travel_packinglist/templates.dart';
 
+/// When this run started, so a frame older than it is one this run did not write.
+final DateTime runStart = DateTime.now();
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -159,16 +162,28 @@ void main() {
     }
     Future<void> snap(String name) async {
       if (!capture) return;
+      final frame = File('/downloads/$name.png');
       await tester.runAsync(() async {
         final image =
             await (key.currentContext!.findRenderObject()!
                     as RenderRepaintBoundary)
                 .toImage();
         final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!;
-        File('/downloads/$name.png')
-            .writeAsBytesSync(bytes.buffer.asUint8List());
+        frame.writeAsBytesSync(bytes.buffer.asUint8List());
         image.dispose();
       });
+      // QA_SHOTS is on, so this frame is the output of the test. If it is not
+      // there, or older than this run, the shot was asked for and nothing was
+      // captured - which the test would otherwise report as a pass.
+      expect(frame.existsSync(), isTrue,
+          reason: 'QA_SHOTS=1 and ${frame.path} was not written - the shot was '
+              'asked for and the run produced nothing');
+      expect(
+          frame.lastModifiedSync()
+              .isAfter(runStart.subtract(const Duration(seconds: 5))),
+          isTrue,
+          reason: '${frame.path} is older than this run, so this run did not '
+              'write it');
     }
 
     Future<void> tap(String text) async {
@@ -280,16 +295,28 @@ void main() {
     }
     Future<void> snap(String name) async {
       if (!capture) return;
+      final frame = File('/downloads/$name.png');
       await tester.runAsync(() async {
         final image =
             await (key.currentContext!.findRenderObject()!
                     as RenderRepaintBoundary)
                 .toImage();
         final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!;
-        File('/downloads/$name.png')
-            .writeAsBytesSync(bytes.buffer.asUint8List());
+        frame.writeAsBytesSync(bytes.buffer.asUint8List());
         image.dispose();
       });
+      // QA_SHOTS is on, so this frame is the output of the test. If it is not
+      // there, or older than this run, the shot was asked for and nothing was
+      // captured - which the test would otherwise report as a pass.
+      expect(frame.existsSync(), isTrue,
+          reason: 'QA_SHOTS=1 and ${frame.path} was not written - the shot was '
+              'asked for and the run produced nothing');
+      expect(
+          frame.lastModifiedSync()
+              .isAfter(runStart.subtract(const Duration(seconds: 5))),
+          isTrue,
+          reason: '${frame.path} is older than this run, so this run did not '
+              'write it');
     }
 
     await tester.pumpWidget(
