@@ -6,6 +6,7 @@ Play accepts a screenshot whose longer side is at most twice the shorter, and th
 raw capture is 1170x2532 (2.16:1), so each frame is scaled to the full height of a
 16:9 canvas and set on the app's own surface colour rather than stretched.
 """
+import argparse
 import glob
 import os
 
@@ -19,6 +20,11 @@ SURFACE = {"en": (247, 251, 251), "ar": (247, 251, 251)}
 
 W, H = 1080, 1920
 
+ap = argparse.ArgumentParser()
+ap.add_argument("--force", action="store_true",
+                help="delete shipping files this run would not write")
+args = ap.parse_args()
+
 for lang, locale in PLAY_LOCALE.items():
     src_dir = os.path.join(FRAMES, lang)
     files = sorted(glob.glob(os.path.join(src_dir, "*.png")))
@@ -26,6 +32,22 @@ for lang, locale in PLAY_LOCALE.items():
         raise SystemExit(f"no frames in {src_dir}; run the capture test first")
     dst_dir = os.path.join(ROOT, OUT.format(locale=locale))
     os.makedirs(dst_dir, exist_ok=True)
+
+    # This script used to empty the destination folder before writing. On 25
+    # December that would have deleted four frames that ship and replaced them
+    # with two different ones from the two captures in store/frames - and nothing
+    # about running it looked dangerous. So: name what this run would write, and
+    # refuse if the folder holds anything else. --force is the only way past it.
+    planned = {f"{i:02d}-{os.path.splitext(os.path.basename(path))[0]}.png"
+               for i, path in enumerate(files, start=1)}
+    existing = {os.path.basename(p) for p in glob.glob(os.path.join(dst_dir, "*.png"))}
+    extra = sorted(existing - planned)
+    if extra and not args.force:
+        raise SystemExit(
+            "refusing to run: %s holds %d file(s) this run would not write, and this "
+            "script deletes before it writes:\n  %s\nRe-run with --force if deleting "
+            "them is what you mean." % (os.path.relpath(dst_dir, ROOT), len(extra),
+                                        "\n  ".join(extra)))
     for old in glob.glob(os.path.join(dst_dir, "*.png")):
         os.remove(old)
     for i, path in enumerate(files, start=1):
