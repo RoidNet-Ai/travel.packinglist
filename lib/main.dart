@@ -26,6 +26,7 @@ import 'upgrade/iap_config.dart';
 import 'upgrade/pro_store.dart';
 import 'upgrade/revenuecat_offers.dart';
 import 'upgrade/upgrade_screen.dart';
+import 'core/format.dart';
 
 /// The policy pages the About dialog links to. One place, so the app and the
 /// store listing cannot point at two different documents.
@@ -284,7 +285,7 @@ class _LatinDigitsMaterialLocalizationsAr extends MaterialLocalizationAr {
         yearMonthFormat: LatinDateFormat('MMMM y'),
         shortMonthDayFormat: LatinDateFormat('d MMM'),
         decimalFormat: intl.NumberFormat.decimalPattern('en'),
-        twoDigitZeroPaddedFormat: intl.NumberFormat('00', 'en'),
+        twoDigitZeroPaddedFormat: twoDigitZeroPaddedFormat(),
       );
 
   static const _weekdaysAr = [
