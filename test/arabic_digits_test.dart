@@ -130,27 +130,33 @@ void main() {
     );
   });
 
-  test('the Arabic formatter names the month in Arabic and keeps Latin digits', () {
-    // Red if a formatter is pinned back to 'en': the month name becomes
-    // "Dec". Red if the digit conversion is dropped: the day and year come
-    // back Arabic-Indic. Same defect, seen from each side.
-    expect(
-      LatinDateFormat('d MMM y').format(DateTime(2027, 12, 5)),
-      '5 ديسمبر 2027',
-    );
-    expect(LatinDateFormat('MMMM y').format(DateTime(2027, 1, 1)), 'يناير 2027');
-    expect(
-      LatinDateFormat('EEEE', 'ar_EG').format(DateTime(2027, 1, 12)),
-      'الثلاثاء',
-    );
-    for (final format in [
-      LatinDateFormat('d MMM y'),
-      LatinDateFormat('d/M/y'),
-    ]) {
-      final text = format.format(DateTime(2027, 12, 5));
-      expect(latinDigit.hasMatch(text), isFalse, reason: text);
-    }
-  });
+  test(
+    'the Arabic formatter names the month in Arabic and keeps Latin digits',
+    () {
+      // Red if a formatter is pinned back to 'en': the month name becomes
+      // "Dec". Red if the digit conversion is dropped: the day and year come
+      // back Arabic-Indic. Same defect, seen from each side.
+      expect(
+        LatinDateFormat('d MMM y').format(DateTime(2027, 12, 5)),
+        '5 ديسمبر 2027',
+      );
+      expect(
+        LatinDateFormat('MMMM y').format(DateTime(2027, 1, 1)),
+        'يناير 2027',
+      );
+      expect(
+        LatinDateFormat('EEEE', 'ar_EG').format(DateTime(2027, 1, 12)),
+        'الثلاثاء',
+      );
+      for (final format in [
+        LatinDateFormat('d MMM y'),
+        LatinDateFormat('d/M/y'),
+      ]) {
+        final text = format.format(DateTime(2027, 12, 5));
+        expect(latinDigit.hasMatch(text), isFalse, reason: text);
+      }
+    },
+  );
 
   test('store metadata carries no Arabic-Indic digits either', () {
     for (final dir in ['fastlane/metadata', 'docs']) {
