@@ -201,7 +201,8 @@ String arabicDigits(int n) => '$n';
 /// keep the digits Latin pins the month name to English as well. That is how
 /// the picker said "Dec" while the trip labels said "ديسمبر". This formats in
 /// Arabic and maps the digits back to Latin, so both are right at once.
-const _arabicIndicDigits = '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669';
+const _arabicIndicDigits =
+    '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669';
 const _latinDigits = '0123456789';
 
 /// The same text with every Arabic-Indic digit replaced by its Latin one.
