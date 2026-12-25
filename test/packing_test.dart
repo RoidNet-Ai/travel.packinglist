@@ -175,15 +175,22 @@ void main() {
       // QA_SHOTS is on, so this frame is the output of the test. If it is not
       // there, or older than this run, the shot was asked for and nothing was
       // captured - which the test would otherwise report as a pass.
-      expect(frame.existsSync(), isTrue,
-          reason: 'QA_SHOTS=1 and ${frame.path} was not written - the shot was '
-              'asked for and the run produced nothing');
       expect(
-          frame.lastModifiedSync()
-              .isAfter(runStart.subtract(const Duration(seconds: 5))),
-          isTrue,
-          reason: '${frame.path} is older than this run, so this run did not '
-              'write it');
+        frame.existsSync(),
+        isTrue,
+        reason:
+            'QA_SHOTS=1 and ${frame.path} was not written - the shot was '
+            'asked for and the run produced nothing',
+      );
+      expect(
+        frame.lastModifiedSync().isAfter(
+          runStart.subtract(const Duration(seconds: 5)),
+        ),
+        isTrue,
+        reason:
+            '${frame.path} is older than this run, so this run did not '
+            'write it',
+      );
     }
 
     Future<void> tap(String text) async {
@@ -308,15 +315,22 @@ void main() {
       // QA_SHOTS is on, so this frame is the output of the test. If it is not
       // there, or older than this run, the shot was asked for and nothing was
       // captured - which the test would otherwise report as a pass.
-      expect(frame.existsSync(), isTrue,
-          reason: 'QA_SHOTS=1 and ${frame.path} was not written - the shot was '
-              'asked for and the run produced nothing');
       expect(
-          frame.lastModifiedSync()
-              .isAfter(runStart.subtract(const Duration(seconds: 5))),
-          isTrue,
-          reason: '${frame.path} is older than this run, so this run did not '
-              'write it');
+        frame.existsSync(),
+        isTrue,
+        reason:
+            'QA_SHOTS=1 and ${frame.path} was not written - the shot was '
+            'asked for and the run produced nothing',
+      );
+      expect(
+        frame.lastModifiedSync().isAfter(
+          runStart.subtract(const Duration(seconds: 5)),
+        ),
+        isTrue,
+        reason:
+            '${frame.path} is older than this run, so this run did not '
+            'write it',
+      );
     }
 
     await tester.pumpWidget(
