@@ -220,8 +220,7 @@ String latinizeDigits(String text) {
 /// This is the only place in lib/ that may construct a date formatter, so
 /// there is one place to audit instead of one per call site.
 class LatinDateFormat extends intl.DateFormat {
-  LatinDateFormat(String pattern, [String locale = 'ar'])
-    : super(pattern, locale);
+  LatinDateFormat(super.pattern, [super.locale = 'ar']);
 
   @override
   String format(DateTime date) => latinizeDigits(super.format(date));
