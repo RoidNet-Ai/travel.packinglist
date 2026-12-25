@@ -2379,7 +2379,7 @@ class _PackingHomeState extends State<PackingHome> {
       final done = (back ? model.returning : model.outgoing).contains(item.id);
       final count = model.quantity(item);
       buffer.writeln(
-        '${done ? '✔' : '•'} ${itemName(item)}'
+        '${done ? '[x]' : '[ ]'} ${itemName(item)}'
         '${count > 1 ? ' ×${number(count)}' : ''}',
       );
     }
