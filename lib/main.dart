@@ -196,6 +196,36 @@ String pctLabel(int n, {required bool ar}) =>
 /// Latin digits in every language (Muhammad, 2026-12-15).
 String arabicDigits(int n) => '$n';
 
+/// intl hands out the digits and the month name together: every ar locale
+/// canonicalises to Arabic-Indic digits, so pinning a formatter to 'en' to
+/// keep the digits Latin pins the month name to English as well. That is how
+/// the picker said "Dec" while the trip labels said "ديسمبر". This formats in
+/// Arabic and maps the digits back to Latin, so both are right at once.
+const _arabicIndicDigits = '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669';
+const _latinDigits = '0123456789';
+
+/// The same text with every Arabic-Indic digit replaced by its Latin one.
+String latinizeDigits(String text) {
+  final buffer = StringBuffer();
+  for (final rune in text.runes) {
+    final i = _arabicIndicDigits.indexOf(String.fromCharCode(rune));
+    buffer.write(i < 0 ? String.fromCharCode(rune) : _latinDigits[i]);
+  }
+  return buffer.toString();
+}
+
+/// A DateFormat that formats in [locale] and returns Latin digits.
+///
+/// This is the only place in lib/ that may construct a date formatter, so
+/// there is one place to audit instead of one per call site.
+class LatinDateFormat extends intl.DateFormat {
+  LatinDateFormat(String pattern, [String locale = 'ar'])
+    : super(pattern, locale);
+
+  @override
+  String format(DateTime date) => latinizeDigits(super.format(date));
+}
+
 /// A trip date with Latin digits in both languages. The Material
 /// localizations medium-date formatter in Arabic renders Arabic-Indic
 /// digits (store frames ar-01/ar-06/ar-07, 2026-12-22), so dates are formatted
@@ -243,14 +273,16 @@ String tripDateLabel(DateTime date, {required bool ar}) => ar
 class _LatinDigitsMaterialLocalizationsAr extends MaterialLocalizationAr {
   _LatinDigitsMaterialLocalizationsAr()
     : super(
-        fullYearFormat: intl.DateFormat('y', 'en'),
-        compactDateFormat: intl.DateFormat('d/M/y', 'en'),
-        shortDateFormat: intl.DateFormat('d/M/y', 'en'),
-        mediumDateFormat: intl.DateFormat('d MMM y', 'en'),
-        // Weekday letters and first day of week stay Arabic.
-        longDateFormat: intl.DateFormat('EEEE', 'ar_EG'),
-        yearMonthFormat: intl.DateFormat('MMMM y', 'en'),
-        shortMonthDayFormat: intl.DateFormat('d MMM', 'en'),
+        // Arabic names and Latin digits, not English names and Latin
+        // digits: LatinDateFormat formats in Arabic and converts the digits.
+        fullYearFormat: LatinDateFormat('y'),
+        compactDateFormat: LatinDateFormat('d/M/y'),
+        shortDateFormat: LatinDateFormat('d/M/y'),
+        mediumDateFormat: LatinDateFormat('d MMM y'),
+        // Weekday letters and first day of week stay Arabic, from ar_EG.
+        longDateFormat: LatinDateFormat('EEEE', 'ar_EG'),
+        yearMonthFormat: LatinDateFormat('MMMM y'),
+        shortMonthDayFormat: LatinDateFormat('d MMM'),
         decimalFormat: intl.NumberFormat.decimalPattern('en'),
         twoDigitZeroPaddedFormat: intl.NumberFormat('00', 'en'),
       );

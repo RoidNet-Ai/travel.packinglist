@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:travel_packinglist/main.dart';
 import 'package:travel_packinglist/packing.dart';
 
@@ -15,6 +16,11 @@ import 'package:travel_packinglist/packing.dart';
 /// Live: every Arabic screen this test walks must render zero Latin digits,
 /// which catches numbers that arrive through a formatter rather than a literal.
 void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('ar', null);
+    await initializeDateFormatting('ar_EG', null);
+  });
+
   final arabicLetter = RegExp(r'[\u0621-\u064A]');
   final latinDigit = RegExp(r'[\u0660-\u0669\u06F0-\u06F9]');
   final converter = RegExp(
@@ -90,45 +96,59 @@ void main() {
     );
   });
 
-  test('no locale number formatter can reintroduce Arabic-Indic digits', () {
-    // NumberFormat/DateFormat with an Arabic locale is exactly how Latin
-    // digits silently turn Arabic-Indic. MaterialLocalizations date
-    // formatters do the same (store frames ar-01/ar-06/ar-07 caught it
-    // 2026-12-22). This app formats counts and dates itself
-    // (number()/arabicDigits/tripDateLabel). Ban the formatters outright.
+  test('a date formatter is built in one place, in Arabic, with Latin digits', () {
+    // This rule used to be the opposite: every intl format had to carry 'en',
+    // which kept the digits Latin by pinning the month name to English. It
+    // would have passed an Arabic screen saying "Dec" forever. The rule now is
+    // that no call site builds a formatter at all - they go through
+    // LatinDateFormat, which formats in Arabic and converts the digits, and
+    // the test below proves the conversion happens.
+    final offenders = <String>[];
     for (final file
         in Directory('lib')
             .listSync(recursive: true)
             .whereType<File>()
             .where((f) => f.path.endsWith('.dart'))) {
-      final src = file.readAsStringSync();
-      // intl formats are allowed only with the en locale (Latin digits)
-      // or the ar_EG weekday pattern, which carries no digits. Any other
-      // locale argument can localise digits.
-      for (final line in src.split('\n')) {
+      final lines = file.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        final line = lines[i];
         if (line.trimLeft().startsWith('//')) continue;
-        if (!line.contains('DateFormat') && !line.contains('NumberFormat')) {
-          continue;
+        for (final match in RegExp(r'DateFormat\s*\(').allMatches(line)) {
+          // LatinDateFormat( is the one allowed construction.
+          final before = match.start == 0 ? '' : line[match.start - 1];
+          if (RegExp(r'[A-Za-z0-9_$]').hasMatch(before)) continue;
+          offenders.add('${file.path}:${i + 1} $line');
         }
-        expect(
-          line.contains("'en'") || line.contains("'EEEE', 'ar_EG'"),
-          isTrue,
-          reason: 'intl format without Latin digits in ${file.path}: $line',
-        );
       }
-      for (final formatter in [
-        'formatMediumDate',
-        'formatShortDate',
-        'formatFullDate',
-      ]) {
-        // The Latin-digits delegate overrides these; calling them through
-        // MaterialLocalizations.of is what localised digits before.
-        expect(
-          src.contains('MaterialLocalizations.of(context).$formatter'),
-          isFalse,
-          reason: '$formatter in ${file.path} can localise digits',
-        );
-      }
+    }
+    expect(
+      offenders,
+      isEmpty,
+      reason:
+          'a date formatter built outside LatinDateFormat, so nothing '
+          'converts its digits:\n${offenders.join('\n')}',
+    );
+  });
+
+  test('the Arabic formatter names the month in Arabic and keeps Latin digits', () {
+    // Red if a formatter is pinned back to 'en': the month name becomes
+    // "Dec". Red if the digit conversion is dropped: the day and year come
+    // back Arabic-Indic. Same defect, seen from each side.
+    expect(
+      LatinDateFormat('d MMM y').format(DateTime(2027, 12, 5)),
+      '5 ديسمبر 2027',
+    );
+    expect(LatinDateFormat('MMMM y').format(DateTime(2027, 1, 1)), 'يناير 2027');
+    expect(
+      LatinDateFormat('EEEE', 'ar_EG').format(DateTime(2027, 1, 12)),
+      'الثلاثاء',
+    );
+    for (final format in [
+      LatinDateFormat('d MMM y'),
+      LatinDateFormat('d/M/y'),
+    ]) {
+      final text = format.format(DateTime(2027, 12, 5));
+      expect(latinDigit.hasMatch(text), isFalse, reason: text);
     }
   });
 
