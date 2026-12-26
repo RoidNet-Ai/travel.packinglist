@@ -1,3 +1,15 @@
+// STATUS 24 Dec 2026: this capture test FAILS at head with its own gate.
+// "a line of text is still cut by a fixed bar" at the expect below, with cuts
+// [31.0, 18.0] - both POSITIVE, so both are overhangs past the bottom edge, not
+// a header-side cut.
+// Measured, and both earlier theories are dead: the list is NOT clamped
+// (probe: pixels=0.0, maxScrollExtent=6621.0) and widening the candidates from
+// straddling tiles to every tile edge below the viewport does NOT find a clean
+// offset. The candidates are built from TILE rects, and a tile carries padding,
+// so a tile edge can never coincide with a TEXT line's edge - which is what the
+// check is looking for. Next: build the candidates from the `lines` finder's
+// rects instead of the tiles', and look at the resulting frame before
+// committing it.
 // Renders the screens the store listing shows, in one language, from this app's
 // own UI. Fonts come from the repo and from FLUTTER_ROOT, which `flutter test`
 // sets, so this runs on a runner and not only where it was written.
