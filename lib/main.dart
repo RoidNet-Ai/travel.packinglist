@@ -284,7 +284,7 @@ class _LatinDigitsMaterialLocalizationsAr extends MaterialLocalizationAr {
         longDateFormat: LatinDateFormat('EEEE', 'ar_EG'),
         yearMonthFormat: LatinDateFormat('MMMM y'),
         shortMonthDayFormat: LatinDateFormat('d MMM'),
-        decimalFormat: intl.NumberFormat.decimalPattern('en'),
+        decimalFormat: decimalPatternFormat('en'),
         twoDigitZeroPaddedFormat: twoDigitZeroPaddedFormat(),
       );
 
