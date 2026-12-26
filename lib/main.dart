@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'arabic_count.dart';
+import 'core/type.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart' as intl;
@@ -160,14 +161,14 @@ ThemeData packingTheme({required bool ar, bool dark = false}) {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(56),
-        textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+        textStyle: packingButtonLabel(ar, 18, FontWeight.w800),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(52),
-        textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+        textStyle: packingButtonLabel(ar, 17, FontWeight.w700),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
     ),
@@ -501,9 +502,10 @@ class _PackingHomeState extends State<PackingHome> {
           onPressed: rewardedBusy ? null : () => watchRewarded(),
           style: FilledButton.styleFrom(
             minimumSize: const Size.fromHeight(60),
-            textStyle: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
+            textStyle: packingButtonLabel(
+              widget.ar,
+              18,
+              FontWeight.w800,
             ),
           ),
           icon: rewardedBusy
