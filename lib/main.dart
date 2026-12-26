@@ -502,11 +502,7 @@ class _PackingHomeState extends State<PackingHome> {
           onPressed: rewardedBusy ? null : () => watchRewarded(),
           style: FilledButton.styleFrom(
             minimumSize: const Size.fromHeight(60),
-            textStyle: packingButtonLabel(
-              widget.ar,
-              18,
-              FontWeight.w800,
-            ),
+            textStyle: packingButtonLabel(widget.ar, 18, FontWeight.w800),
           ),
           icon: rewardedBusy
               ? const SizedBox(

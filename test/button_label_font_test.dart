@@ -60,9 +60,7 @@ bool carriesFamily(String expr, List<File> files) {
 
 /// The name of the function the expression calls, when it calls one.
 String? calledHelper(String expr) {
-  final m = RegExp(
-    r'(?:=|:)\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(',
-  ).firstMatch(expr);
+  final m = RegExp(r'(?:=|:)\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(').firstMatch(expr);
   final name = m?.group(1);
   if (name == null) return null;
   if (const {'TextStyle', 'const', 'copyWith'}.contains(name)) return null;
@@ -174,10 +172,7 @@ void main() {
       reason: 'a TextTheme style carries the family the theme names',
     );
     expect(
-      carriesFamily(
-        'textStyle: Theme.of(context).textTheme.labelLarge',
-        files,
-      ),
+      carriesFamily('textStyle: Theme.of(context).textTheme.labelLarge', files),
       isTrue,
     );
     expect(
@@ -207,7 +202,11 @@ void main() {
             .where((f) => f.path.endsWith('.dart'))
             .toList()
           ..sort((a, b) => a.path.compareTo(b.path));
-    expect(files, isNotEmpty, reason: 'no sources found, so nothing was checked');
+    expect(
+      files,
+      isNotEmpty,
+      reason: 'no sources found, so nothing was checked',
+    );
 
     var styles = 0;
     final offenders = <String>[];
@@ -235,13 +234,15 @@ void main() {
       expect(
         why.length,
         greaterThan(20),
-        reason: 'the "none" form has to say how this app builds buttons; '
+        reason:
+            'the "none" form has to say how this app builds buttons; '
             '"$declared" does not',
       );
       expect(
         styles,
         0,
-        reason: 'this app records that it has no button text styles by design '
+        reason:
+            'this app records that it has no button text styles by design '
             '($why), but the scan found $styles',
       );
     } else {
@@ -249,20 +250,23 @@ void main() {
       expect(
         m,
         isNotNull,
-        reason: 'buttonStylesInThisApp must be "count:<n>" or "none:<why>", '
+        reason:
+            'buttonStylesInThisApp must be "count:<n>" or "none:<why>", '
             'not "$declared"',
       );
       final floor = int.parse(m!.group(1)!);
       expect(
         floor,
         greaterThan(0),
-        reason: 'a declared count of 0 is a zero with no reason: use '
+        reason:
+            'a declared count of 0 is a zero with no reason: use '
             '"none:<why>" if this app really has no button text styles',
       );
       expect(
         styles,
         greaterThanOrEqualTo(floor),
-        reason: 'this app declares $floor button text styles and the scan '
+        reason:
+            'this app declares $floor button text styles and the scan '
             'found $styles, so it looked at less than the app has',
       );
     }

@@ -19,9 +19,7 @@ void main() {
         checked++;
         final box = planeOutline(Size(w, h));
         if (box.left < 0 || box.top < 0 || box.right > w || box.bottom > h) {
-          spills.add(
-            'strip ${w}x$h: plane $box',
-          );
+          spills.add('strip ${w}x$h: plane $box');
         }
       }
     }
@@ -37,7 +35,8 @@ void main() {
     expect(
       oldRight,
       greaterThan(w),
-      reason: 'the old anchor is what spilled; if this ever passes, the '
+      reason:
+          'the old anchor is what spilled; if this ever passes, the '
           'measurement of the plane outline is wrong',
     );
     expect(planeOutline(const Size(w, h)).right, lessThanOrEqualTo(w));

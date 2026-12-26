@@ -376,11 +376,7 @@ class _UpgradeSheetState extends State<_UpgradeSheet> {
                 onPressed: busy ? null : retry,
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(56),
-                  textStyle: packingButtonLabel(
-                    widget.ar,
-                    17,
-                    FontWeight.w800,
-                  ),
+                  textStyle: packingButtonLabel(widget.ar, 17, FontWeight.w800),
                 ),
                 child: Text(
                   busy
@@ -396,11 +392,7 @@ class _UpgradeSheetState extends State<_UpgradeSheet> {
                 onPressed: busy ? null : () => action(_offer!.purchase),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(58),
-                  textStyle: packingButtonLabel(
-                    widget.ar,
-                    18,
-                    FontWeight.w800,
-                  ),
+                  textStyle: packingButtonLabel(widget.ar, 18, FontWeight.w800),
                 ),
                 child: Text(
                   '${t('Unlock', 'افتح المزايا')} ${_offer!.priceLabel}',
@@ -413,11 +405,7 @@ class _UpgradeSheetState extends State<_UpgradeSheet> {
                 onPressed: busy ? null : () => action(widget.onRewardedUnlock!),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(56),
-                  textStyle: packingButtonLabel(
-                    widget.ar,
-                    17,
-                    FontWeight.w700,
-                  ),
+                  textStyle: packingButtonLabel(widget.ar, 17, FontWeight.w700),
                 ),
                 icon: busy
                     ? const SizedBox(

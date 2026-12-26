@@ -115,7 +115,8 @@ void main() {
         if (line.trimLeft().startsWith('//')) continue;
         // lib/core/format.dart is the one place a formatter is built now, and
         // this test's own rule points at it rather than at LatinDateFormat.
-        if (file.path.replaceAll(r'\\', '/').endsWith('lib/core/format.dart')) continue;
+        if (file.path.replaceAll(r'\\', '/').endsWith('lib/core/format.dart'))
+          continue;
         for (final match in RegExp(r'DateFormat\s*\(').allMatches(line)) {
           // LatinDateFormat( is the one allowed construction.
           final before = match.start == 0 ? '' : line[match.start - 1];

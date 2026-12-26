@@ -32,7 +32,10 @@ const double _planeOffY = 0.0622;
 /// strip width and height the app uses goes through here, so the invariant
 /// ("no artwork crosses a letter") holds for all of them rather than for the
 /// one a screenshot happens to render.
-({Offset center, double size}) planePlacement(Size size, {double margin = 1.0}) {
+({Offset center, double size}) planePlacement(
+  Size size, {
+  double margin = 1.0,
+}) {
   final byWidth = (size.width - 2 * margin) / (2 * _planeHalfX);
   final byHeight = (size.height - 2 * margin) / (2 * _planeHalfY);
   final s = math.min(size.width * 0.52, math.min(byWidth, byHeight));
