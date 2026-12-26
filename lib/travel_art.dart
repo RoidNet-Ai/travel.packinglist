@@ -9,6 +9,63 @@ import 'package:material_ui/material_ui.dart';
 /// 1.0.2+5): text never sits on top of the artwork. The scene lives in
 /// its own narrow strip beside the text, so no plane, sun, suitcase or
 /// decorative dot can ever cross a letter, in Arabic or English.
+/// The angle the plane is drawn at, in radians.
+const double planeAngle = -0.5;
+
+/// How far the rotated plane reaches from its anchor, in units of its size.
+///
+/// Measured from the paths in [TravelScenePainter._plane], which span
+/// x -0.66..0.62 and y -0.32..0.44 before rotation; rotated by [planeAngle] the
+/// outline's box is 0.7439 either side of the anchor on x plus an 0.0112
+/// offset, and 0.6403 on y plus an 0.0622 offset. Placing the anchor by eye
+/// instead of from these numbers is what put the fuselage over the city name.
+const double _planeHalfX = 0.7439;
+const double _planeHalfY = 0.6403;
+const double _planeOffX = 0.0112;
+const double _planeOffY = 0.0622;
+
+/// Where the plane goes inside a strip of [size], and how big it is.
+///
+/// By construction, not by eye: the size is the largest that fits the strip at
+/// this width and height, and the anchor is then derived so the rotated
+/// outline's box ends one [margin] inside the strip's trailing edge. Every
+/// strip width and height the app uses goes through here, so the invariant
+/// ("no artwork crosses a letter") holds for all of them rather than for the
+/// one a screenshot happens to render.
+({Offset center, double size}) planePlacement(Size size, {double margin = 1.0}) {
+  final byWidth = (size.width - 2 * margin) / (2 * _planeHalfX);
+  final byHeight = (size.height - 2 * margin) / (2 * _planeHalfY);
+  final s = math.min(size.width * 0.52, math.min(byWidth, byHeight));
+  final cx = (size.width - margin) - (_planeOffX + _planeHalfX) * s;
+  // Vertically the plane wants to sit near the top of the strip, but a short
+  // strip has no room for that: clamp the anchor to the band where the whole
+  // outline is inside. The size cap above guarantees the band is not empty.
+  final lowY = margin + (_planeHalfY - _planeOffY) * s;
+  final highY = size.height - margin - (_planeHalfY + _planeOffY) * s;
+  // A strip that is exactly the plane's height leaves a zero-width band, and
+  // clamp() throws on that rather than returning the edge; centre it instead.
+  final cy = highY <= lowY
+      ? size.height / 2 - _planeOffY * s
+      : (size.height * 0.10 + margin + (_planeHalfY - _planeOffY) * s).clamp(
+          lowY,
+          highY,
+        );
+  return (center: Offset(cx, cy), size: s);
+}
+
+/// The box the plane occupies in a strip of [size], from the same numbers the
+/// painter draws with. Tests assert it lies inside the strip.
+Rect planeOutline(Size size, {double margin = 1.0}) {
+  final p = planePlacement(size, margin: margin);
+  final s = p.size;
+  return Rect.fromLTRB(
+    p.center.dx + (_planeOffX - _planeHalfX) * s,
+    p.center.dy + (_planeOffY - _planeHalfY) * s,
+    p.center.dx + (_planeOffX + _planeHalfX) * s,
+    p.center.dy + (_planeOffY + _planeHalfY) * s,
+  );
+}
+
 class TravelScenePainter extends CustomPainter {
   const TravelScenePainter();
 
@@ -55,8 +112,12 @@ class TravelScenePainter extends CustomPainter {
       }
     }
 
-    // The plane at the end of the path.
-    _plane(canvas, end + Offset(w * 0.10, -h * 0.03), w * 0.52, -0.5);
+    // The plane at the end of the path. Its anchor comes from the strip, not
+    // from the path: see planePlacement, which is what keeps the white
+    // fuselage inside the strip instead of 11% past its edge and over the
+    // destination text.
+    final plane = planePlacement(size);
+    _plane(canvas, plane.center, plane.size, planeAngle);
 
     // One suitcase standing at the bottom of the strip.
     _suitcase(
