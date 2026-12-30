@@ -204,6 +204,46 @@ tick_items 7
 relaunch
 shot 01-trip; dump_ui 01
 
+# The add-item sheet and the next-trip notes dialog run here, right after the
+# first frame, and not at the end of the walk. On 2026-12-30 the emulator was
+# tired by the time the walk reached them: screencap itself failed, twice, and
+# the third run timed out at forty minutes with the notes frame never taken.
+# Both screens are their own relaunch, so moving them costs nothing.
+relaunch
+tap_text "$L_CASE" 300 1400 5
+wait_node "$L_CASE" 45 || true
+# The Arabic button is "أضف غرضًا" (with tanween), and the row mirrors in
+# RTL, so the fallback x is the other side. The English run matched on text;
+# the Arabic one matched nothing and tapped the LTR coordinate, which is why
+# the Arabic walk ended here.
+if [ "$LOC" = "ar" ]; then
+  tap_text "أضف غرضًا|إضافة غرض|أضف غرض|Add item" 843 1901 4
+else
+  tap_text "Add item|أضف غرضًا" 843 1901 4
+fi
+# The sheet's own title is the guard: a tap that missed would otherwise
+# photograph the list under this frame's headline.
+if [ "$LOC" = "ar" ]; then
+  sleep 2
+  shot_soft 15-add-item
+else
+  sleep 2
+  shot_soft 15-add-item
+fi
+
+# 10. The next-trip notes dialog: what you missed last time, kept for the next
+# list. A real screen of the app, and the tenth different one the Apple count
+# asks for - not a second state of a screen already in the set.
+relaunch
+tap_text "$L_CASE" 300 1400 5
+wait_node "$L_CASE" 45 || true
+# The next-trip notes control is in the list's own toolbar, on screen without
+# scrolling. The old walk scrolled to the footer, left the app and photographed
+# whatever was in front; this taps the control where it sits.
+tap_text "Next-trip notes|ملاحظات للرحلة المقبلة" 675 2006 4
+sleep 3
+shot_soft 16-notes
+
 # 1. The suitcase, with items ticked off.
 tap_text "$L_CASE" 300 1400 5
 wait_node "$L_CASE|Packed|مؤكَّد" 60
@@ -309,39 +349,5 @@ else
   shot_if 14-search "found" || shot 14-search; dump_ui 14
 fi
 
-relaunch
-tap_text "$L_CASE" 300 1400 5
-wait_node "$L_CASE" 45 || true
-# The Arabic button is "أضف غرضًا" (with tanween), and the row mirrors in
-# RTL, so the fallback x is the other side. The English run matched on text;
-# the Arabic one matched nothing and tapped the LTR coordinate, which is why
-# the Arabic walk ended here.
-if [ "$LOC" = "ar" ]; then
-  tap_text "أضف غرضًا|إضافة غرض|أضف غرض|Add item" 843 1901 4
-else
-  tap_text "Add item|أضف غرضًا" 843 1901 4
-fi
-# The sheet's own title is the guard: a tap that missed would otherwise
-# photograph the list under this frame's headline.
-if [ "$LOC" = "ar" ]; then
-  sleep 2
-  shot_soft 15-add-item
-else
-  sleep 2
-  shot_soft 15-add-item
-fi
-
-# 10. The next-trip notes dialog: what you missed last time, kept for the next
-# list. A real screen of the app, and the tenth different one the Apple count
-# asks for - not a second state of a screen already in the set.
-relaunch
-tap_text "$L_CASE" 300 1400 5
-wait_node "$L_CASE" 45 || true
-# The next-trip notes control is in the list's own toolbar, on screen without
-# scrolling. The old walk scrolled to the footer, left the app and photographed
-# whatever was in front; this taps the control where it sits.
-tap_text "Next-trip notes|ملاحظات للرحلة المقبلة" 675 2006 4
-sleep 3
-shot_soft 16-notes
 
 ls -la "$out"
