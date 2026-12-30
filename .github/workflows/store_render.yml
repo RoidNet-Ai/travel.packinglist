@@ -49,3 +49,29 @@ jobs:
           name: store-frames-${{ inputs.lang }}
           path: out/
           if-no-files-found: error
+
+  ipad:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet pillow numpy
+      - name: Fetch captures and the approved iPad templates
+        run: |
+          set -e
+          git fetch --depth 1 origin "$GITHUB_REF_NAME"
+          git checkout FETCH_HEAD -- captures-ar
+          git fetch --depth 1 origin store-art/ar-set-final-2026-12-30
+          git checkout FETCH_HEAD -- fastlane/screenshots/ar-SA/ipad13
+      - name: Render the ten iPad frames
+        run: python3 store/make_ipad_frames.py --templates fastlane/screenshots/ar-SA/ipad13 --shots captures-ar --out out/ipad
+      - uses: actions/upload-artifact@v4
+        with:
+          name: store-frames-ipad
+          path: out/ipad
+          if-no-files-found: error
