@@ -348,7 +348,11 @@ if [ "$LOC" = "ar" ]; then
   sleep 3
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
   sleep 2
-  adb shell input tap 540 940 >/dev/null 2>&1 || true
+  # Run the search from its own button and then tap the results area, so the
+  # frame shows the results without a caret sitting in the field.
+  adb shell input tap 961 1107 >/dev/null 2>&1 || true
+  sleep 2
+  adb shell input tap 540 1300 >/dev/null 2>&1 || true
   sleep 1
   # The guard never fires in Arabic: the field's hint is not exposed as a node
   # on that screen, and shot_if's non-zero return ended the whole walk under
