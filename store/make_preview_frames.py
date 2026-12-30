@@ -90,7 +90,7 @@ COPY = {
         ("Next-trip notes", "Never pack the same", "thing twice", "What you missed last trip waits in the next list."),
     ],
     "ar": [
-        ("رحلة جديدة", "ابدأ رحلتك", "من قالب جاهز", "قالب جاهز تعدّله كما تريد"),
+        ("سجّل ما فاتك", "سجّل ما فاتك", "للرحلة المقبلة", "الغرض المنسي يظهر في القائمة المقبلة"),
         ("عدّل الوجهة", "غيّر الوجهة", "في ثوان", "الاسم الجديد يظهر في بطاقة الرحلة"),
         ("شارك القائمة", "شارك القائمة", "مع رفاق السفر", "تعديل واحد يظهر عند الجميع"),
         ("قائمة العودة", "لا تنسَ شيئًا", "في العودة", "قائمة رجوع مستقلة عن الحقيبة"),
@@ -123,7 +123,7 @@ PLAN = {
     # The add-item sheet never opens in the Arabic walk: the button reads
     # «أضف غرضًا» and neither the label match nor the mirrored tap opens it, so
     # the Arabic set is the seven screens that do photograph clean.
-    "ar": ["12-templates", "10-dialog-typed", "06-shared", "07-return", "04-daybag", "02-suitcase", "08-traveller", "17-trips", "13-settings", "01-trip"],
+    "ar": ["16-notes", "10-dialog-typed", "06-shared", "07-return", "04-daybag", "02-suitcase", "08-traveller", "17-trips", "13-settings", "01-trip"],
 }
 
 
