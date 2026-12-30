@@ -5,6 +5,8 @@ name: Store frames (render)
 # nothing to a store: the artifact is the deliverable, so the bytes that leave
 # the runner are the bytes the renderer wrote.
 on:
+  push:
+    branches: [capture-lane-ar-2026-12-30]
   workflow_dispatch:
     inputs:
       lang:
