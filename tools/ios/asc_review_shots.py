@@ -50,6 +50,8 @@ for r in rows:
     lines.append('| %s | %s | %s | %s | %s | %s | %s | %s | %s |' % (r.get('kind'), r.get('productId'), r.get('id'), rv.get('fileName'), rv.get('fileSize'), rv.get('uploaded'), json.dumps(rv.get('state'),ensure_ascii=False), ter.get('count'), av.get('availableInNewTerritories')))
 lines.append('')
 lines.append('calls: '+', '.join([c[0].split('/v')[1]+'='+str(c[1]) for c in calls][:40]))
+for _l in lines[5:]: print("::notice::"+_l)
+print("::notice::CALLS "+", ".join([c[0].split("/v")[1]+"="+str(c[1]) for c in calls][:40]))
 summ=os.environ.get('GITHUB_STEP_SUMMARY')
 if summ:
     open(summ,'a').write('\n'.join(lines)+'\n')
