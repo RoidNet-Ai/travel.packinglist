@@ -321,8 +321,14 @@ if [ "$LOC" = "ar" ]; then
   # search, with real results, inside the Arabic list.
   adb shell input tap 843 1901 >/dev/null 2>&1 || true
   sleep 2
-  adb shell input tap 392 1205 >/dev/null 2>&1 || true
+  # The suggestion chips did not take on the first try, so type the name into
+  # the sheet's own field, close the keyboard, then press the sheet's add button.
+  adb shell input tap 539 969 >/dev/null 2>&1 || true
   sleep 1
+  adb shell input text "Sunscreen" >/dev/null 2>&1 || true
+  sleep 1
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+  sleep 2
   adb shell input tap 539 1636 >/dev/null 2>&1 || true
   sleep 2
   relaunch
@@ -338,7 +344,7 @@ if [ "$LOC" = "ar" ]; then
   # adb input text carries ASCII only, so an Arabic query cannot be typed. The
   # list carries Latin digits on every quantity badge, and those are ASCII, so a
   # digit query is a real search with real results in this list.
-  adb shell input text "sunscreen" >/dev/null 2>&1 || true
+  adb shell input text "Sunscreen" >/dev/null 2>&1 || true
   sleep 3
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
   sleep 2
