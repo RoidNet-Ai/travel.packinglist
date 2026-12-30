@@ -140,6 +140,21 @@ tick_items() {
   done
 }
 
+# A list shot must not have a row sliced by the fixed toolbar above the bottom
+# bar. The toolbar sits over the list, so a frame taken at an arbitrary scroll
+# can end mid-row. Nudge the list until the row under the toolbar clears it.
+settle_list() {
+  local i
+  for i in 1 2 3; do
+    adb shell uiautomator dump /sdcard/settle.xml >/dev/null 2>&1 || true
+    adb pull /sdcard/settle.xml /tmp/settle.xml >/dev/null 2>&1 || true
+    if python3 tool/settle_rows.py /tmp/settle.xml >/dev/null 2>&1; then return 0; fi
+    adb shell input swipe 540 1500 540 1360 250 >/dev/null 2>&1 || true
+    sleep 1
+  done
+  return 0
+}
+
 # A frame is only taken once the screen it claims is on screen. A step whose
 # destination never appears skips its frame and says so, instead of failing the
 # run and losing the captures that did work.
@@ -156,26 +171,33 @@ shot_if() {
 # rather than at the template chooser: the chooser is a step this trip is past.
 wait_node "$L_CASE" 240
 sleep 2
+# The trip card shows the trip's own progress, and the walk used to photograph it
+# before anything was ticked: the first frame read "0 of 36" with every bag at
+# 0%. Tick first, come back to the card, then take it.
+tap_text "$L_CASE" 300 1400 5
+wait_node "$L_CASE|Packed" 60
+tick_items 7
+relaunch
 shot 01-trip; dump_ui 01
 
 # 1. The suitcase, with items ticked off.
 tap_text "$L_CASE" 300 1400 5
 wait_node "$L_CASE|Packed|مؤكَّد" 60
-shot 02-suitcase; dump_ui 02
+settle_list; shot 02-suitcase; dump_ui 02
 tick_items 4
-shot 03-suitcase-ticked; dump_ui 03
+settle_list; shot 03-suitcase-ticked; dump_ui 03
 
 # 2. The day bag.
 relaunch
 tap_text "$L_DAYBAG" 300 1250 5
-shot_if 04-daybag "$L_DAYBAG"
+settle_list; shot_if 04-daybag "$L_DAYBAG"
 tick_items 3
 shot 05-daybag-ticked
 
 # 3. The shared bag.
 relaunch
 tap_text "$L_SHARED" 300 1500 5
-shot_if 06-shared "$L_SHARED"
+settle_list; shot_if 06-shared "$L_SHARED"
 
 # 4. The return list: the Return tab of the same bag list. The card's own
 # "Open return list" button lands on the date control - the 2026-12-21 frame
@@ -185,12 +207,13 @@ relaunch
 tap_text "$L_CASE" 300 1400 5
 wait_node "$L_CASE" 45 || true
 tap_text "Return|العودة" 810 900 4
-shot 07-return; dump_ui 07
+settle_list; shot 07-return; dump_ui 07
 
 # 5. One traveller's own list.
 relaunch
-tap_text "$L_TRAVELLER" 600 1100 5
-shot_if 08-traveller 'Back|رجوع' 
+tap_text "$L_TRAVELLER|مسافر ١|مسافر 1" 600 1100 5
+sleep 2
+shot_if 08-traveller 'Back|رجوع'
 
 # 6. Changing the destination, typed on the device keyboard.
 relaunch
@@ -222,6 +245,11 @@ tap_text "Find an item|ابحث عن غرض" 760 200 4
 # In Arabic the frame is the search screen in its prompt state instead, which
 # is the same screen with the field focused and its own instruction under it.
 if [ "$LOC" = "ar" ]; then
+  # adb input text carries ASCII only, so an Arabic query cannot be typed. The
+  # list carries Latin digits on every quantity badge, and those are ASCII, so a
+  # digit query is a real search with real results in this list.
+  adb shell input text "7" >/dev/null 2>&1 || true
+  sleep 3
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
   sleep 2
   adb shell input tap 540 940 >/dev/null 2>&1 || true
@@ -255,9 +283,9 @@ wait_node "$L_CASE" 45 || true
 # the Arabic one matched nothing and tapped the LTR coordinate, which is why
 # the Arabic walk ended here.
 if [ "$LOC" = "ar" ]; then
-  tap_text "أضف غرضًا|إضافة غرض|Add item" 960 1980 4
+  tap_text "أضف غرضًا|إضافة غرض|أضف غرض|Add item" 900 1930 4
 else
-  tap_text "Add item|أضف غرضًا" 120 1980 4
+  tap_text "Add item|أضف غرضًا" 120 1930 4
 fi
 # The sheet's own title is the guard: a tap that missed would otherwise
 # photograph the list under this frame's headline.
@@ -273,12 +301,11 @@ fi
 relaunch
 tap_text "$L_CASE" 300 1400 5
 wait_node "$L_CASE" 45 || true
-# The footer sits under the list, so the list is scrolled to its end first.
-adb shell input swipe 540 1800 540 700 300; sleep 2
-adb shell input swipe 540 1800 540 700 300; sleep 2
-if tap_text "Next-trip notes|ملاحظات للرحلة المقبلة" 500 2200 4; then
-  sleep 3
-  shot_if 16-notes "Next-trip notes|ملاحظات للرحلة المقبلة" || true
-fi
+# The next-trip notes control is in the list's own toolbar, on screen without
+# scrolling. The old walk scrolled to the footer, left the app and photographed
+# whatever was in front; this taps the control where it sits.
+tap_text "Next-trip notes|ملاحظات للرحلة المقبلة" 500 2050 4
+sleep 3
+shot_if 16-notes "Next-trip notes|ملاحظات للرحلة المقبلة" || true
 
 ls -la "$out"
