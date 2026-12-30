@@ -325,53 +325,21 @@ shot_soft 17-trips
 relaunch
 tap_text "$L_CASE" 300 1400 5
 wait_node "$L_CASE" 45 || true
-if [ "$LOC" = "ar" ]; then
-  # adb input text carries ASCII only, so an Arabic query cannot be typed, and
-  # the digit query this used to send found nothing: the frame came back as the
-  # empty state. The add-item sheet offers its own suggestions in Latin
-  # («Sunscreen»), so add one of them here and search for it below: a real
-  # search, with real results, inside the Arabic list.
-  adb shell input tap 843 1901 >/dev/null 2>&1 || true
-  sleep 2
-  # The suggestion chips did not take on the first try, so type the name into
-  # the sheet's own field, close the keyboard, then press the sheet's add button.
-  adb shell input tap 539 969 >/dev/null 2>&1 || true
-  sleep 1
-  adb shell input text "Sunscreen" >/dev/null 2>&1 || true
-  sleep 1
-  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-  sleep 2
-  adb shell input tap 539 1636 >/dev/null 2>&1 || true
-  sleep 2
-  relaunch
-  tap_text "$L_CASE" 300 1400 5
-  wait_node "$L_CASE" 45 || true
-fi
 tap_text "Find an item|ابحث عن غرض" 760 200 4
 # adb input text carries ASCII only, so a Latin query finds nothing in an
 # Arabic list and the frame came back as an empty "no item matches" screen.
 # In Arabic the frame is the search screen in its prompt state instead, which
 # is the same screen with the field focused and its own instruction under it.
 if [ "$LOC" = "ar" ]; then
-  # adb input text carries ASCII only, so an Arabic query cannot be typed. The
-  # list carries Latin digits on every quantity badge, and those are ASCII, so a
-  # digit query is a real search with real results in this list.
-  adb shell input text "Sunscreen" >/dev/null 2>&1 || true
+  # Typing cannot reach an Arabic list: adb input text is ASCII only, and the
+  # keyboard-open screen is not a frame we want either. The search screen's own
+  # filter chip does the job with no typing at all: it narrows the real list to
+  # what is still to pack, so the frame is a real search with real results.
+  adb shell input tap 841 970 >/dev/null 2>&1 || true
   sleep 3
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
   sleep 2
-  # Run the search from its own button. The extra tap on the results area is
-  # gone: on 2026-12-31 it landed on a result row and opened it, so the screen
-  # was no longer the search and the guard refused the frame.
-  adb shell input tap 961 1107 >/dev/null 2>&1 || true
-  sleep 2
-  # The guard never fires in Arabic: the field's hint is not exposed as a node
-  # on that screen, and shot_if's non-zero return ended the whole walk under
-  # set -e (the run stopped after 13-settings twice). Assert on the screen's
-  # own title instead, and never let a miss end the run.
-  # The guard is the result itself: the frame is only kept when the search
-  # really found the item that was added a moment ago.
-  shot_if 14-search "Sunscreen" || true
+  shot_if 14-search "المتبقي فقط" || true
 else
   adb shell input text "day" || true
   sleep 2
