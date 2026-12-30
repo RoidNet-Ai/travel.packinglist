@@ -123,7 +123,7 @@ PLAN = {
     # The add-item sheet never opens in the Arabic walk: the button reads
     # «أضف غرضًا» and neither the label match nor the mirrored tap opens it, so
     # the Arabic set is the seven screens that do photograph clean.
-    "ar": [""12-templates", "10-dialog-typed", "06-shared", "07-return", "04-daybag", "02-suitcase", "08-traveller", "17-trips", "13-settings", "01-trip"],
+    "ar": ["12-templates", "10-dialog-typed", "06-shared", "07-return", "04-daybag", "02-suitcase", "08-traveller", "17-trips", "13-settings", "01-trip"],
 }
 
 
