@@ -225,7 +225,12 @@ settle_list; shot 07-return; dump_ui 07
 
 # 5. One traveller's own list.
 relaunch
-tap_text "المسافر|مسافر ١|مسافر 1" 178 844 5
+# The traveller filter lives on the list screen, not on the trip card the
+# relaunch lands on: open the list first, then tap the traveller chip by its own
+# label, at the bounds the dump gives.
+tap_text "$L_CASE" 300 1400 5
+wait_node "$L_CASE" 45 || true
+tap_text "المسافر|Traveller" 178 844 5
 sleep 2
 shot_soft 08-traveller
 
@@ -247,6 +252,10 @@ shot 12-templates; dump_ui 12
 relaunch
 tap_text "$L_SETTINGS" 960 2300 4
 shot 13-settings; dump_ui 13
+
+# 8b. My trips, the third tab: a screen of its own, reached the way a user does.
+tap_text "رحلاتي|My trips" 675 2253 4
+shot_soft 17-trips
 
 # 9. The list's own search, and the add-item sheet: two more real screens, and
 # neither carries an offer inside it the way the settings list does.
