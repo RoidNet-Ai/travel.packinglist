@@ -201,6 +201,18 @@ sleep 2
 tap_text "$L_CASE" 300 1400 5
 wait_node "$L_CASE|Packed" 60
 tick_items 7
+# The trip card lists all three bags under it, and the walk used to photograph
+# it with two of them at 0%, which reads as an app nobody has used. Tick a few
+# in the day bag and in the shared bag first, so all three bars carry real
+# progress and the card does not lean on the suitcase alone.
+relaunch
+tap_text "$L_DAYBAG" 300 1250 5
+wait_node "$L_DAYBAG" 45 || true
+tick_items 3
+relaunch
+tap_text "$L_SHARED" 300 1500 5
+wait_node "$L_SHARED" 45 || true
+tick_items 3
 relaunch
 shot 01-trip; dump_ui 01
 
