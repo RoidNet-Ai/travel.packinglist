@@ -160,8 +160,12 @@ settle_list() {
 # warns and moves on, and the frame is checked by eye before it ships.
 shot_soft() {
   local name="$1"
+  sleep 3
   if ! adb exec-out screencap -p > "$out/$name.png"; then
     echo "::warning::$name not captured: screencap failed"; return 0
+  fi
+  if [ ! -s "$out/$name.png" ]; then
+    echo "::warning::$name not captured: screencap wrote nothing"; rm -f "$out/$name.png"; return 0
   fi
   if ! adb shell dumpsys activity activities 2>/dev/null | grep -q "$pkg"; then
     echo "::warning::$name not captured: the app is not the resumed activity"; rm -f "$out/$name.png"; return 0
@@ -204,9 +208,10 @@ settle_list; shot 03-suitcase-ticked; dump_ui 03
 # 2. The day bag.
 relaunch
 tap_text "$L_DAYBAG" 300 1250 5
-settle_list; shot_if 04-daybag "$L_DAYBAG"
-tick_items 3
-shot 05-daybag-ticked
+# The day bag is photographed ticked: at zero it is the same defect as the 0%
+# trip card, a frame that shows a bag with nothing done in it.
+tick_items 4
+settle_list; shot 04-daybag; dump_ui 04
 
 # 3. The shared bag.
 relaunch
