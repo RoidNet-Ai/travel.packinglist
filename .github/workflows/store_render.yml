@@ -1,0 +1,48 @@
+name: Store frames (render)
+
+# Renders the designed store frames from device captures with the repo's own
+# renderer, and uploads them as an artifact. It commits nothing and uploads
+# nothing to a store: the artifact is the deliverable, so the bytes that leave
+# the runner are the bytes the renderer wrote.
+on:
+  workflow_dispatch:
+    inputs:
+      lang:
+        description: 'Language: en or ar'
+        default: 'ar'
+      captures_ref:
+        description: 'Branch holding the captures under captures-<lang>/'
+        default: 'captures-ar-2026-12-30'
+      sizes:
+        description: 'Space separated: play apple-1179 apple-1320'
+        default: 'play apple-1179 apple-1320'
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet pillow
+      - name: Fetch the captures
+        run: |
+          git fetch --depth 1 origin "${{ inputs.captures_ref }}"
+          git checkout FETCH_HEAD -- captures-${{ inputs.lang }}
+          ls -l captures-${{ inputs.lang }}
+      - name: Render
+        run: |
+          set -e
+          for S in ${{ inputs.sizes }}; do
+            python3 store/make_preview_frames.py --lang ${{ inputs.lang }} --shots captures-${{ inputs.lang }} --size "$S" --out "out/$S"
+          done
+          find out -name '*.png' | sort | head -40
+      - uses: actions/upload-artifact@v4
+        with:
+          name: store-frames-${{ inputs.lang }}
+          path: out/
+          if-no-files-found: error
