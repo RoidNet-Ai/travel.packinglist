@@ -311,9 +311,9 @@ wait_node "$L_CASE" 45 || true
 # the Arabic one matched nothing and tapped the LTR coordinate, which is why
 # the Arabic walk ended here.
 if [ "$LOC" = "ar" ]; then
-  tap_text "أضف غرضًا|إضافة غرض|أضف غرض|Add item" 900 1930 4
+  tap_text "أضف غرضًا|إضافة غرض|أضف غرض|Add item" 553 1901 4
 else
-  tap_text "Add item|أضف غرضًا" 120 1930 4
+  tap_text "Add item|أضف غرضًا" 553 1901 4
 fi
 # The sheet's own title is the guard: a tap that missed would otherwise
 # photograph the list under this frame's headline.
@@ -334,7 +334,7 @@ wait_node "$L_CASE" 45 || true
 # The next-trip notes control is in the list's own toolbar, on screen without
 # scrolling. The old walk scrolled to the footer, left the app and photographed
 # whatever was in front; this taps the control where it sits.
-tap_text "Next-trip notes|ملاحظات للرحلة المقبلة" 500 2050 4
+tap_text "Next-trip notes|ملاحظات للرحلة المقبلة" 315 2006 4
 sleep 3
 shot_soft 16-notes
 
