@@ -161,8 +161,14 @@ settle_list() {
 shot_soft() {
   local name="$1"
   sleep 3
-  if ! adb exec-out screencap -p > "$out/$name.png"; then
-    echo "::warning::$name not captured: screencap failed"; return 0
+  _ok=0
+  for _i in 1 2 3; do
+    if adb exec-out screencap -p > "$out/$name.png" 2>/dev/null && [ -s "$out/$name.png" ]; then _ok=1; break; fi
+    adb wait-for-device >/dev/null 2>&1 || true
+    sleep 4
+  done
+  if [ "$_ok" != "1" ]; then
+    echo "::warning::$name not captured: screencap failed after 3 tries"; rm -f "$out/$name.png"; return 0
   fi
   if [ ! -s "$out/$name.png" ]; then
     echo "::warning::$name not captured: screencap wrote nothing"; rm -f "$out/$name.png"; return 0
