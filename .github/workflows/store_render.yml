@@ -33,9 +33,10 @@ jobs:
       - run: pip install --quiet pillow
       - name: Fetch the captures
         run: |
-          git fetch --depth 1 origin "${{ inputs.captures_ref }}"
-          git checkout FETCH_HEAD -- captures-${{ inputs.lang }}
-          ls -l captures-${{ inputs.lang }}
+          set -e
+          git fetch --depth 1 origin "$GITHUB_REF_NAME"
+          git checkout FETCH_HEAD -- captures-ar
+          ls -l captures-ar
       - name: Render
         run: |
           set -e
