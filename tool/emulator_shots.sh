@@ -313,6 +313,22 @@ shot_soft 17-trips
 relaunch
 tap_text "$L_CASE" 300 1400 5
 wait_node "$L_CASE" 45 || true
+if [ "$LOC" = "ar" ]; then
+  # adb input text carries ASCII only, so an Arabic query cannot be typed, and
+  # the digit query this used to send found nothing: the frame came back as the
+  # empty state. The add-item sheet offers its own suggestions in Latin
+  # («Sunscreen»), so add one of them here and search for it below: a real
+  # search, with real results, inside the Arabic list.
+  adb shell input tap 843 1901 >/dev/null 2>&1 || true
+  sleep 2
+  adb shell input tap 392 1205 >/dev/null 2>&1 || true
+  sleep 1
+  adb shell input tap 539 1636 >/dev/null 2>&1 || true
+  sleep 2
+  relaunch
+  tap_text "$L_CASE" 300 1400 5
+  wait_node "$L_CASE" 45 || true
+fi
 tap_text "Find an item|ابحث عن غرض" 760 200 4
 # adb input text carries ASCII only, so a Latin query finds nothing in an
 # Arabic list and the frame came back as an empty "no item matches" screen.
@@ -322,7 +338,7 @@ if [ "$LOC" = "ar" ]; then
   # adb input text carries ASCII only, so an Arabic query cannot be typed. The
   # list carries Latin digits on every quantity badge, and those are ASCII, so a
   # digit query is a real search with real results in this list.
-  adb shell input text "7" >/dev/null 2>&1 || true
+  adb shell input text "sunscreen" >/dev/null 2>&1 || true
   sleep 3
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
   sleep 2
