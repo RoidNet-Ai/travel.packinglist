@@ -360,17 +360,18 @@ if [ "$LOC" = "ar" ]; then
   sleep 3
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
   sleep 2
-  # Run the search from its own button and then tap the results area, so the
-  # frame shows the results without a caret sitting in the field.
+  # Run the search from its own button. The extra tap on the results area is
+  # gone: on 2026-12-31 it landed on a result row and opened it, so the screen
+  # was no longer the search and the guard refused the frame.
   adb shell input tap 961 1107 >/dev/null 2>&1 || true
   sleep 2
-  adb shell input tap 540 1300 >/dev/null 2>&1 || true
-  sleep 1
   # The guard never fires in Arabic: the field's hint is not exposed as a node
   # on that screen, and shot_if's non-zero return ended the whole walk under
   # set -e (the run stopped after 13-settings twice). Assert on the screen's
   # own title instead, and never let a miss end the run.
-  shot_if 14-search "قائمتي" || true
+  # The guard is the result itself: the frame is only kept when the search
+  # really found the item that was added a moment ago.
+  shot_if 14-search "Sunscreen" || true
 else
   adb shell input text "day" || true
   sleep 2
