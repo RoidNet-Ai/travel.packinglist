@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/type.dart';
 import 'iap_config.dart';
 
 /// The store behind the paywall. It answers only with prices the store
@@ -375,10 +376,7 @@ class _UpgradeSheetState extends State<_UpgradeSheet> {
                 onPressed: busy ? null : retry,
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(56),
-                  textStyle: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  textStyle: packingButtonLabel(widget.ar, 17, FontWeight.w800),
                 ),
                 child: Text(
                   busy
@@ -394,10 +392,7 @@ class _UpgradeSheetState extends State<_UpgradeSheet> {
                 onPressed: busy ? null : () => action(_offer!.purchase),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(58),
-                  textStyle: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  textStyle: packingButtonLabel(widget.ar, 18, FontWeight.w800),
                 ),
                 child: Text(
                   '${t('Unlock', 'افتح المزايا')} ${_offer!.priceLabel}',
@@ -410,10 +405,7 @@ class _UpgradeSheetState extends State<_UpgradeSheet> {
                 onPressed: busy ? null : () => action(widget.onRewardedUnlock!),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(56),
-                  textStyle: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  textStyle: packingButtonLabel(widget.ar, 17, FontWeight.w700),
                 ),
                 icon: busy
                     ? const SizedBox(

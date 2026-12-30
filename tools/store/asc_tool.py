@@ -378,7 +378,7 @@ def listings():
     if v["attributes"].get("releaseType") != "MANUAL":
         st, data = http("PATCH", f"/v1/appStoreVersions/{vid}", {"data": {
             "type": "appStoreVersions", "id": vid,
-            "attributes": {"releaseType": "MANUAL"}}})
+            "attributes": {"releaseType": "AFTER_APPROVAL"}}})
         print("RELEASE_TYPE_MANUAL", st,
               json.dumps(data)[:200] if st >= 400 else "ok")
     st, locs = http(
