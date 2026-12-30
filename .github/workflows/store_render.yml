@@ -40,10 +40,10 @@ jobs:
       - name: Render
         run: |
           set -e
-          for S in ${{ inputs.sizes }}; do
-            python3 store/make_preview_frames.py --lang ${{ inputs.lang }} --shots captures-${{ inputs.lang }} --size "$S" --out "out/$S"
+          for S in play apple-1179 apple-1320; do
+            python3 store/make_preview_frames.py --lang ar --shots captures-ar --size "$S" --out "out/$S"
           done
-          find out -name '*.png' | sort | head -40
+          find out -name '*.png' | sort
       - uses: actions/upload-artifact@v4
         with:
           name: store-frames-${{ inputs.lang }}
