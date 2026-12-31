@@ -398,10 +398,16 @@ make_trip() {
   tap_if "رحلاتي|My trips" 4 || true
   dump_ui 91-trips-list
   tap_if "ابدأ رحلة جديدة|رحلة جديدة" 4 || true
+  # The chooser took a moment to arrive: the last run tapped the template card
+  # while the screen was still the trips list, so the tap went nowhere and the
+  # dump afterwards showed the chooser sitting there untouched. Wait for the
+  # card itself before tapping it.
+  wait_node "$L_TEMPLATE" 45 || true
   dump_ui 92-chooser
   # A template card reads "اضغط للبدء": the tap creates the trip, there is no
   # second step and no "التالي" button in this build.
-  tap_text "$L_TEMPLATE" 540 800 5
+  tap_text "$L_TEMPLATE" 540 1440 6
+  wait_node "تعديل الوجهة|تعديل|قائمة|Packed" 30 || true
   dump_ui 93-after-template
   if tap_if "تعديل الوجهة|تعديل" 3; then
     adb shell input text "$dest" >/dev/null 2>&1 || true
