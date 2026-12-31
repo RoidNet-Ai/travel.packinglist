@@ -375,5 +375,36 @@ else
   shot_if 14-search "found" || shot 14-search; dump_ui 14
 fi
 
+# 10. Two more trips. The trips list was one card on empty paper, and a store
+# frame that is half blank reads as an app nobody uses. The trips are made the
+# way a user makes one: new trip, template, next, make my list, then the
+# destination typed on the device keyboard. This runs last on purpose: if any
+# of it misbehaves, every other frame is already captured.
+make_trip() {
+  local dest="$1"
+  tap_text "$L_NEW|ابدأ رحلة جديدة" 700 2200 5
+  sleep 3
+  tap_text "$L_TEMPLATE" 540 800 4
+  sleep 2
+  tap_text "$L_NEXT" 900 2200 4
+  sleep 3
+  tap_text "$L_MAKE" 540 2200 6
+  sleep 4
+  tap_text "$L_EDITDEST|تعديل الوجهة" 300 560 4
+  sleep 2
+  adb shell input text "$dest" >/dev/null 2>&1 || true
+  sleep 2
+  tap_text "$L_SAVE" 800 1500 4
+  sleep 2
+}
+if [ "$LOC" = "ar" ]; then
+  make_trip "Rome"
+  make_trip "Cairo"
+  relaunch
+  tap_text "رحلاتي|My trips" 675 2253 4
+  sleep 3
+  shot_soft 17-trips
+fi
+
 
 ls -la "$out"
