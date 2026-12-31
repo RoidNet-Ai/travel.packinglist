@@ -335,10 +335,15 @@ if [ "$LOC" = "ar" ]; then
   # keyboard-open screen is not a frame we want either. The search screen's own
   # filter chip does the job with no typing at all: it narrows the real list to
   # what is still to pack, so the frame is a real search with real results.
-  adb shell input tap 841 970 >/dev/null 2>&1 || true
-  sleep 3
+  # Close the keyboard first, then let the chip take the focus away from the
+  # field: the frame may not show a caret, and the header has to be back at its
+  # top so nothing is clipped.
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
   sleep 2
+  adb shell input swipe 540 400 540 1300 300 >/dev/null 2>&1 || true
+  sleep 1
+  adb shell input tap 841 970 >/dev/null 2>&1 || true
+  sleep 3
   shot_if 14-search "المتبقي فقط" || true
 else
   adb shell input text "day" || true
