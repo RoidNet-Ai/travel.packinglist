@@ -407,14 +407,22 @@ make_trip() {
   # A template card reads "اضغط للبدء": the tap creates the trip, there is no
   # second step and no "التالي" button in this build.
   tap_text "$L_TEMPLATE" 540 1440 6
-  wait_node "تعديل الوجهة|تعديل|قائمة|Packed" 30 || true
-  dump_ui 93-after-template
+  # The template tap opens step 2 of 3, "من سيسافر؟", with a «التالي» button at
+  # the foot of the screen; step 3 is the one that makes the trip. The first
+  # attempt assumed the card made the trip outright and stopped here.
+  wait_node "من سيسافر|التالي" 30 || true
+  dump_ui 93-step2
+  tap_if "^التالي$" 5 || true
+  wait_node "جهّز الحقيبة|جهّز قائمتي|إنشاء" 30 || true
+  dump_ui 94-step3
+  tap_if "جهّز الحقيبة|جهّز قائمتي|إنشاء الرحلة|إنشاء" 6 || true
+  dump_ui 95-after-create
   if tap_if "تعديل الوجهة|تعديل" 3; then
     adb shell input text "$dest" >/dev/null 2>&1 || true
     sleep 2
     tap_if "^حفظ$" 3 || true
   fi
-  dump_ui 94-after-dest
+  dump_ui 96-after-dest
 }
 if [ "$LOC" = "ar" ]; then
   make_trip "Rome"
