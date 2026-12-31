@@ -422,9 +422,16 @@ make_trip() {
   dump_ui 94-step3
   tap_if "^جهّز الحقيبة$|^جهّز قائمتي$|^إنشاء الرحلة$|^تم$|^ابدأ التجهيز$" 6 || true
   dump_ui 95-after-create
+  # A trip at "0 من 32" on the trips screen reads as an app nobody has used, so
+  # every new trip gets a few real ticks before the list is photographed. Open
+  # the trip's own bag first, the way the seeded trip is opened, then tick.
+  tap_if "$L_CASE|حقيبة السفر" 5 || true
+  tick_items 4
+  sleep 1
+  dump_ui 96-after-tick
   # No destination is typed here: on the trip card «تعديل» is the date control,
-  # not the destination, and typing a city into it is how the last run left two
-  # trips reading "غير محدد". Each trip keeps its own template name instead.
+  # not the destination, and typing a city into it is how an earlier run left
+  # two trips reading "غير محدد". Each trip keeps its own template name instead.
 }
 if [ "$LOC" = "ar" ]; then
   make_trip "رحلة إلى الشاطئ"
