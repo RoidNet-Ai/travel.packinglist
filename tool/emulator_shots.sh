@@ -395,7 +395,7 @@ tap_if() {
 }
 
 make_trip() {
-  local dest="$1"
+  local template="$1"
   # The new-trip control lives on the trips list, not on the pass: the first
   # attempt tapped into thin air from the pass screen. Go to the list first.
   tap_if "رحلاتي|My trips" 4 || true
@@ -409,7 +409,7 @@ make_trip() {
   dump_ui 92-chooser
   # A template card reads "اضغط للبدء": the tap creates the trip, there is no
   # second step and no "التالي" button in this build.
-  tap_text "$L_TEMPLATE" 540 1440 6
+  tap_text "$template" 540 1440 6
   # The template tap opens step 2 of 3, "من سيسافر؟", with a «التالي» button at
   # the foot of the screen; step 3 is the one that makes the trip. The first
   # attempt assumed the card made the trip outright and stopped here.
@@ -422,16 +422,14 @@ make_trip() {
   dump_ui 94-step3
   tap_if "^جهّز الحقيبة$|^جهّز قائمتي$|^إنشاء الرحلة$|^تم$|^ابدأ التجهيز$" 6 || true
   dump_ui 95-after-create
-  if tap_if "تعديل الوجهة|تعديل" 3; then
-    adb shell input text "$dest" >/dev/null 2>&1 || true
-    sleep 2
-    tap_if "^حفظ$" 3 || true
-  fi
-  dump_ui 96-after-dest
+  # No destination is typed here: on the trip card «تعديل» is the date control,
+  # not the destination, and typing a city into it is how the last run left two
+  # trips reading "غير محدد". Each trip keeps its own template name instead.
 }
 if [ "$LOC" = "ar" ]; then
-  make_trip "Rome"
-  make_trip "Cairo"
+  make_trip "رحلة إلى الشاطئ"
+  make_trip "رحلة شتوية"
+  make_trip "رحلة قصيرة إلى مدينة"
   relaunch
   tap_text "رحلاتي|My trips" 675 2253 4
   sleep 3
