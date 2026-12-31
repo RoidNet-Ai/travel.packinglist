@@ -393,20 +393,22 @@ tap_if() {
 
 make_trip() {
   local dest="$1"
-  tap_if "$L_NEW|ابدأ رحلة جديدة" 4 || tap_if "رحلة جديدة|ابدأ رحلة جديدة" 4 || true
-  dump_ui 91-chooser
-  tap_text "$L_TEMPLATE" 540 800 4
-  dump_ui 92-template-picked
-  # Whichever of the chooser's second-step labels is on screen.
-  tap_if "^التالي$" 4 || tap_if "التالي|متابعة|إنشاء|ابدأ" 4 || true
-  dump_ui 93-after-next
-  tap_if "جهّز قائمتي|ابدأ قائمتي|إنشاء الرحلة" 6 || true
-  dump_ui 94-after-make
-  if tap_if "تعديل الوجهة" 3; then
+  # The new-trip control lives on the trips list, not on the pass: the first
+  # attempt tapped into thin air from the pass screen. Go to the list first.
+  tap_if "رحلاتي|My trips" 4 || true
+  dump_ui 91-trips-list
+  tap_if "ابدأ رحلة جديدة|رحلة جديدة" 4 || true
+  dump_ui 92-chooser
+  # A template card reads "اضغط للبدء": the tap creates the trip, there is no
+  # second step and no "التالي" button in this build.
+  tap_text "$L_TEMPLATE" 540 800 5
+  dump_ui 93-after-template
+  if tap_if "تعديل الوجهة|تعديل" 3; then
     adb shell input text "$dest" >/dev/null 2>&1 || true
     sleep 2
     tap_if "^حفظ$" 3 || true
   fi
+  dump_ui 94-after-dest
 }
 if [ "$LOC" = "ar" ]; then
   make_trip "Rome"
