@@ -1709,150 +1709,153 @@ class _PackingHomeState extends State<PackingHome> {
           child: SingleChildScrollView(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                local(tripLabels[model.trip]!, widget.ar),
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              // The predicate has to look at the id. `items.where(checks.contains)`
-              // passes the whole Item to a Set<String>, which is always false: the
-              // line read "0 of 56 checked" no matter how many boxes were ticked,
-              // while the boxes themselves were right because they test item.id.
-              Text(
-                txt(
-                  '${items.where((i) => checks.contains(i.id)).length} of ${items.length} checked',
-                  'تم تجهيز ${number(items.where((i) => checks.contains(i.id)).length)} من أصل ${number(items.length)}',
-                ),
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 8),
-              LinearProgressIndicator(
-                value: items.isEmpty
-                    ? 0
-                    : items.where((i) => checks.contains(i.id)).length /
-                          items.length,
-                minHeight: 8,
-                borderRadius: BorderRadius.circular(4),
-              ),
-              if (items.isNotEmpty &&
-                  items.every((i) => checks.contains(i.id))) ...[
-                const SizedBox(height: 10),
-                Container(
-                  key: const ValueKey('all-packed'),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    local(tripLabels[model.trip]!, widget.ar),
+                    style: Theme.of(context).textTheme.titleLarge,
                   ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFDFF5E9),
-                    borderRadius: BorderRadius.circular(14),
+                  // The predicate has to look at the id. `items.where(checks.contains)`
+                  // passes the whole Item to a Set<String>, which is always false: the
+                  // line read "0 of 56 checked" no matter how many boxes were ticked,
+                  // while the boxes themselves were right because they test item.id.
+                  Text(
+                    txt(
+                      '${items.where((i) => checks.contains(i.id)).length} of ${items.length} checked',
+                      'تم تجهيز ${number(items.where((i) => checks.contains(i.id)).length)} من أصل ${number(items.length)}',
+                    ),
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.celebration_outlined,
-                        color: Color(0xFF0B7A55),
-                        size: 28,
+                  const SizedBox(height: 8),
+                  LinearProgressIndicator(
+                    value: items.isEmpty
+                        ? 0
+                        : items.where((i) => checks.contains(i.id)).length /
+                              items.length,
+                    minHeight: 8,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  if (items.isNotEmpty &&
+                      items.every((i) => checks.contains(i.id))) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      key: const ValueKey('all-packed'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          txt(
-                            'All packed. Have a great trip!',
-                            'اكتمل التجهيز. رحلة سعيدة!',
-                          ),
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFDFF5E9),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.celebration_outlined,
                             color: Color(0xFF0B7A55),
+                            size: 28,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              txt(
+                                'All packed. Have a great trip!',
+                                'اكتمل التجهيز. رحلة سعيدة!',
+                              ),
+                              style: const TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF0B7A55),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  SegmentedButton<bool>(
+                    segments: [
+                      ButtonSegment(
+                        value: false,
+                        label: Text(txt('Outgoing', 'الذهاب')),
+                      ),
+                      ButtonSegment(
+                        value: true,
+                        label: Text(txt('Return', 'العودة')),
+                      ),
+                    ],
+                    selected: {back},
+                    onSelectionChanged: (v) => setState(() => back = v.first),
+                  ),
+                  // Wrap, not a scrolling row: with the active bag chip the row
+                  // ran off the edge and clipped the last chip.
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      // The active bag filter leads the row: it is the reason
+                      // the list is short, and it is how you undo it.
+                      if (bagFilter != null) ...[
+                        InputChip(
+                          label: Text(bagName(bagFilter!)),
+                          visualDensity: VisualDensity.compact,
+                          onDeleted: () => setState(() => bagFilter = null),
+                          deleteButtonTooltipMessage: txt(
+                            'Show every bag',
+                            'أظهر كل الحقائب',
                           ),
                         ),
+                        const SizedBox(width: 8),
+                      ],
+                      ChoiceChip(
+                        label: Text(txt('Bag', 'الحقيبة')),
+                        selected: byBag,
+                        visualDensity: VisualDensity.compact,
+                        onSelected: (_) => setState(() => byBag = true),
+                      ),
+                      const SizedBox(width: 8),
+                      ChoiceChip(
+                        label: Text(txt('Traveller', 'المسافر')),
+                        selected: !byBag,
+                        visualDensity: VisualDensity.compact,
+                        onSelected: (_) => setState(() => byBag = false),
+                      ),
+                      const SizedBox(width: 8),
+                      FilterChip(
+                        label: Text(txt('Still to pack', 'المتبقي فقط')),
+                        selected: hidePacked,
+                        visualDensity: VisualDensity.compact,
+                        onSelected: (on) => setState(() => hidePacked = on),
                       ),
                     ],
                   ),
-                ),
-              ],
-              const SizedBox(height: 10),
-              SegmentedButton<bool>(
-                segments: [
-                  ButtonSegment(
-                    value: false,
-                    label: Text(txt('Outgoing', 'الذهاب')),
-                  ),
-                  ButtonSegment(
-                    value: true,
-                    label: Text(txt('Return', 'العودة')),
-                  ),
-                ],
-                selected: {back},
-                onSelectionChanged: (v) => setState(() => back = v.first),
-              ),
-              // Wrap, not a scrolling row: with the active bag chip the row
-              // ran off the edge and clipped the last chip.
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  // The active bag filter leads the row: it is the reason
-                  // the list is short, and it is how you undo it.
-                  if (bagFilter != null) ...[
-                    InputChip(
-                      label: Text(bagName(bagFilter!)),
-                      visualDensity: VisualDensity.compact,
-                      onDeleted: () => setState(() => bagFilter = null),
-                      deleteButtonTooltipMessage: txt(
-                        'Show every bag',
-                        'أظهر كل الحقائب',
+                  if (searching) ...[
+                    const SizedBox(height: 8),
+                    TextField(
+                      autofocus: true,
+                      onChanged: (v) => setState(() => query = v),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        prefixIcon: const Icon(Icons.search, size: 18),
+                        hintText: txt(
+                          'Type to find an item',
+                          'اكتب للبحث عن غرض',
+                        ),
+                        border: const OutlineInputBorder(),
                       ),
                     ),
-                    const SizedBox(width: 8),
                   ],
-                  ChoiceChip(
-                    label: Text(txt('Bag', 'الحقيبة')),
-                    selected: byBag,
-                    visualDensity: VisualDensity.compact,
-                    onSelected: (_) => setState(() => byBag = true),
-                  ),
-                  const SizedBox(width: 8),
-                  ChoiceChip(
-                    label: Text(txt('Traveller', 'المسافر')),
-                    selected: !byBag,
-                    visualDensity: VisualDensity.compact,
-                    onSelected: (_) => setState(() => byBag = false),
-                  ),
-                  const SizedBox(width: 8),
-                  FilterChip(
-                    label: Text(txt('Still to pack', 'المتبقي فقط')),
-                    selected: hidePacked,
-                    visualDensity: VisualDensity.compact,
-                    onSelected: (on) => setState(() => hidePacked = on),
-                  ),
                 ],
               ),
-              if (searching) ...[
-                const SizedBox(height: 8),
-                TextField(
-                  autofocus: true,
-                  onChanged: (v) => setState(() => query = v),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    prefixIcon: const Icon(Icons.search, size: 18),
-                    hintText: txt('Type to find an item', 'اكتب للبحث عن غرض'),
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
             ),
           ),
+        ),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 16),
