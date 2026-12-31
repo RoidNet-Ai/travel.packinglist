@@ -380,22 +380,33 @@ fi
 # way a user makes one: new trip, template, next, make my list, then the
 # destination typed on the device keyboard. This runs last on purpose: if any
 # of it misbehaves, every other frame is already captured.
+# tap_if taps only when the node is really on screen. The chooser's second step
+# is not the same label in every state, and tap_text would tap a guessed
+# coordinate when the label is missing, which is how the first attempt ended up
+# nowhere.
+tap_if() {
+  local pattern="$1" wait="${2:-3}" coords
+  coords=$(find_node "$pattern")
+  if [ -n "$coords" ]; then echo "tap_if '$pattern' at $coords"; adb shell input tap $coords || true; sleep "$wait"; return 0; fi
+  echo "tap_if '$pattern' not on screen"; return 1
+}
+
 make_trip() {
   local dest="$1"
-  tap_text "$L_NEW|ابدأ رحلة جديدة" 700 2200 5
-  sleep 3
+  tap_if "$L_NEW|ابدأ رحلة جديدة" 4 || tap_if "رحلة جديدة|ابدأ رحلة جديدة" 4 || true
+  dump_ui 91-chooser
   tap_text "$L_TEMPLATE" 540 800 4
-  sleep 2
-  tap_text "$L_NEXT" 900 2200 4
-  sleep 3
-  tap_text "$L_MAKE" 540 2200 6
-  sleep 4
-  tap_text "$L_EDITDEST|تعديل الوجهة" 300 560 4
-  sleep 2
-  adb shell input text "$dest" >/dev/null 2>&1 || true
-  sleep 2
-  tap_text "$L_SAVE" 800 1500 4
-  sleep 2
+  dump_ui 92-template-picked
+  # Whichever of the chooser's second-step labels is on screen.
+  tap_if "^التالي$" 4 || tap_if "التالي|متابعة|إنشاء|ابدأ" 4 || true
+  dump_ui 93-after-next
+  tap_if "جهّز قائمتي|ابدأ قائمتي|إنشاء الرحلة" 6 || true
+  dump_ui 94-after-make
+  if tap_if "تعديل الوجهة" 3; then
+    adb shell input text "$dest" >/dev/null 2>&1 || true
+    sleep 2
+    tap_if "^حفظ$" 3 || true
+  fi
 }
 if [ "$LOC" = "ar" ]; then
   make_trip "Rome"
