@@ -1700,8 +1700,15 @@ class _PackingHomeState extends State<PackingHome> {
     final shown = groups.values.fold(0, (sum, list) => sum + list.length);
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        // The header was a fixed block above the list. With the keyboard open it
+        // had nowhere to go and the body overflowed by a couple of pixels, which
+        // a real search showed on screen. Loose and scrollable, it gives the
+        // space back instead of overflowing.
+        Flexible(
+          fit: FlexFit.loose,
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -1844,6 +1851,8 @@ class _PackingHomeState extends State<PackingHome> {
             ],
           ),
         ),
+            ),
+          ),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 16),
