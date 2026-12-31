@@ -338,11 +338,25 @@ if [ "$LOC" = "ar" ]; then
   # Close the keyboard first, then let the chip take the focus away from the
   # field: the frame may not show a caret, and the header has to be back at its
   # top so nothing is clipped.
+  # The field takes the focus when the screen opens, so the keyboard comes up and
+  # the header scrolls to reach it. BACK drops the keyboard and leaves the header
+  # where it was, and the trip title came out cut in half in the last frame. This
+  # shot is the check on the keyboard-open layout: the column must not overflow.
+  shot 90-keyboard-check
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
   sleep 2
-  adb shell input swipe 540 400 540 1300 300 >/dev/null 2>&1 || true
+  # A neutral spot above the controls takes the focus off the field, then a drag
+  # that starts inside the header itself puts the header's own scroll back to the
+  # top. The old swipe began in the app bar, so the header never moved at all.
+  adb shell input tap 540 950 >/dev/null 2>&1 || true
   sleep 1
-  adb shell input tap 841 970 >/dev/null 2>&1 || true
+  adb shell input swipe 540 1050 540 1900 400 >/dev/null 2>&1 || true
+  sleep 1
+  adb shell input swipe 540 1050 540 1900 400 >/dev/null 2>&1 || true
+  sleep 2
+  # The chip is found by its own label in a fresh dump, at whatever height the
+  # reset left it, instead of at a coordinate read off a scrolled frame.
+  tap_text "المتبقي فقط" 841 970 5
   sleep 3
   shot_if 14-search "المتبقي فقط" || true
 else
