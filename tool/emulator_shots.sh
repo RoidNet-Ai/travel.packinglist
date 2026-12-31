@@ -55,7 +55,10 @@ except Exception:
     sys.exit(0)
 pat = re.compile(sys.argv[1])
 for node in root.iter('node'):
-    text = (node.get('text') or '') + ' ' + (node.get('content-desc') or '')
+    # A button that carries its label in content-desc came out as " التالي",
+    # with a leading space, and re.match never matched it: every anchored
+    # pattern for those buttons silently missed. Strip first.
+    text = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).strip()
     m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
     if not (text.strip() and pat.search(text) and m):
         continue
@@ -413,9 +416,11 @@ make_trip() {
   wait_node "من سيسافر|التالي" 30 || true
   dump_ui 93-step2
   tap_if "^التالي$" 5 || true
-  wait_node "جهّز الحقيبة|جهّز قائمتي|إنشاء" 30 || true
+  # Anchored, so the stepper's own "3 جهّز الحقيبة" label cannot stand in for
+  # the button at the foot of step 3.
+  wait_node "^جهّز الحقيبة$|^جهّز قائمتي$|^إنشاء الرحلة$|^تم$|^ابدأ التجهيز$" 30 || true
   dump_ui 94-step3
-  tap_if "جهّز الحقيبة|جهّز قائمتي|إنشاء الرحلة|إنشاء" 6 || true
+  tap_if "^جهّز الحقيبة$|^جهّز قائمتي$|^إنشاء الرحلة$|^تم$|^ابدأ التجهيز$" 6 || true
   dump_ui 95-after-create
   if tap_if "تعديل الوجهة|تعديل" 3; then
     adb shell input text "$dest" >/dev/null 2>&1 || true
