@@ -426,15 +426,20 @@ make_trip() {
   # every new trip gets a few real ticks before the list is photographed. Open
   # the trip's own bag first, the way the seeded trip is opened, then tick.
   # Every bag in the card has to carry a tick too: a card whose bag lines read
-  # "0 من 11" under a trip that says 2 packed still looks half empty.
-  tap_if "$L_CASE|حقيبة السفر" 5 || true
-  tick_items 3
-  sleep 1
+  # "0 من 11" under a trip that says 6 packed still shows zeros. The bags are
+  # rows on the pass, so go back to it between them; tapping a bag label from
+  # inside a bag's own list did nothing and all the ticks landed in the first.
+  tap_if "^رجوع$" 4 || true
   tap_if "$L_DAYBAG|حقيبة اليد" 4 || true
   tick_items 2
   sleep 1
+  tap_if "^رجوع$" 4 || true
   tap_if "$L_SHARED|الحقيبة المشتركة" 4 || true
   tick_items 2
+  sleep 1
+  tap_if "^رجوع$" 4 || true
+  tap_if "$L_CASE|حقيبة السفر" 4 || true
+  tick_items 3
   sleep 1
   dump_ui 96-after-tick
   # No destination is typed here: on the trip card «تعديل» is the date control,
